@@ -1,0 +1,19 @@
+name: vllm-nightly
+channels:
+  - pytorch
+  - nvidia
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+    # CUDA PyTorch (cu124)
+    - torch==2.9.1+cu124
+    - torchvision==0.24.1+cu124
+    - torchaudio==2.9.1+cu124
+    # vLLM nightly (Qwen3.5 support requires >= 0.16.x nightly)
+    - vllm
+    # transformers from git (Qwen3.5 model type 'qwen3_5' requires >= 5.x)
+    - transformers>=5.0
+    - huggingface-hub>=1.5.0

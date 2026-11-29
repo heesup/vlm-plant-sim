@@ -1,0 +1,78 @@
+{
+  "qwen3vl": null,
+  "dinov2": {
+    "model_name": "facebook/dinov2-base",
+    "parameters": {
+      "DAP": {
+        "num_samples": 40,
+        "linear_probe": {
+          "cv_r2_mean": 0.9719061851501465,
+          "cv_r2_std": 0.015190337443637963,
+          "num_samples": 40,
+          "feature_dim": 768
+        },
+        "distance_vs_abs_delta": {
+          "num_pairs": 780,
+          "pearson_delta_distance": 0.7666917527313577
+        },
+        "token_saliency_map": "scripts/dinov2_attention_maps/DAP_token_saliency.png"
+      },
+      "Sun Elevation": {
+        "num_samples": 40,
+        "linear_probe": {
+          "cv_r2_mean": 0.5774842023849487,
+          "cv_r2_std": 0.2092665878006459,
+          "num_samples": 40,
+          "feature_dim": 768
+        },
+        "distance_vs_abs_delta": {
+          "num_pairs": 780,
+          "pearson_delta_distance": 0.1506518918672081
+        },
+        "token_saliency_map": "scripts/dinov2_attention_maps/Sun_Elevation_token_saliency.png"
+      },
+      "Sun Azimuth": {
+        "num_samples": 40,
+        "linear_probe": {
+          "cv_r2_mean": 0.47766302824020385,
+          "cv_r2_std": 0.16566725224887247,
+          "num_samples": 40,
+          "feature_dim": 768
+        },
+        "distance_vs_abs_delta": {
+          "num_pairs": 780,
+          "pearson_delta_distance": 0.07270450627889623
+        },
+        "token_saliency_map": "scripts/dinov2_attention_maps/Sun_Azimuth_token_saliency.png"
+      },
+      "Chlorophyll": {
+        "num_samples": 40,
+        "linear_probe": {
+          "cv_r2_mean": 0.5688010454177856,
+          "cv_r2_std": 0.10228852902151414,
+          "num_samples": 40,
+          "feature_dim": 768
+        },
+        "distance_vs_abs_delta": {
+          "num_pairs": 780,
+          "pearson_delta_distance": 0.214124049997074
+        },
+        "token_saliency_map": "scripts/dinov2_attention_maps/Chlorophyll_token_saliency.png"
+      },
+      "Leaf Pitch": {
+        "num_samples": 40,
+        "linear_probe": {
+          "cv_r2_mean": 0.5601560831069946,
+          "cv_r2_std": 0.2623036695327135,
+          "num_samples": 40,
+          "feature_dim": 768
+        },
+        "distance_vs_abs_delta": {
+          "num_pairs": 780,
+          "pearson_delta_distance": 0.10200202118383521
+        },
+        "token_saliency_map": "scripts/dinov2_attention_maps/Leaf_Pitch_token_saliency.png"
+      }
+    }
+  }
+}

@@ -1,0 +1,3700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Helios Parameter Visualizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Outfit:wght@400;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f8f6f2;
+      --panel: rgba(255, 255, 255, 0.85);
+      --panel-strong: #ffffff;
+      --text: #1a1f1b;
+      --muted: #626e67;
+      --accent: #2e5c43;
+      --accent-2: #a67c52;
+      --accent-soft: rgba(46, 92, 67, 0.08);
+      --border: rgba(26, 31, 27, 0.08);
+      --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.03);
+      --shadow-md: 0 12px 34px rgba(0, 0, 0, 0.06);
+      --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.10);
+      --radius-sm: 12px;
+      --radius-md: 20px;
+      --radius-lg: 28px;
+    }
+
+    * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background: 
+        radial-gradient(circle at 0% 0%, rgba(46, 92, 67, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 100% 0%, rgba(166, 124, 82, 0.06) 0%, transparent 35%),
+        #f8f6f2;
+      font-family: "Inter", -apple-system, sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    h1, h2, h3, .panel-title, .eyebrow {
+      font-family: "Outfit", sans-serif;
+    }
+
+    .shell {
+      max-width: 1800px;
+      margin: 0 auto;
+      padding: 32px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 1024px) { .hero { grid-template-columns: 1fr; } }
+
+    .title-card, .meta-card, .panel, .cache-card, .parameter-overlay {
+      background: var(--panel);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+      transition: box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+
+    .title-card { padding: 32px 34px; border-radius: var(--radius-lg); }
+    .meta-card { padding: 24px 28px; border-radius: var(--radius-lg); }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-weight: 800;
+      color: var(--accent-2);
+      margin-bottom: 16px;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 5px var(--accent-soft);
+    }
+
+    .linear-probe-table {
+      overflow: auto;
+      border-radius: 14px;
+      border: 1px solid rgba(22, 32, 24, 0.08);
+      background: rgba(255, 255, 255, 0.84);
+    }
+
+    .linear-probe-table table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 860px;
+    }
+
+    .linear-probe-table th,
+    .linear-probe-table td {
+      border-bottom: 1px solid rgba(22, 32, 24, 0.08);
+      padding: 8px 10px;
+      text-align: right;
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .linear-probe-table th:first-child,
+    .linear-probe-table td:first-child,
+    .linear-probe-table th:nth-child(2),
+    .linear-probe-table td:nth-child(2),
+    .linear-probe-table th:nth-child(3),
+    .linear-probe-table td:nth-child(3) {
+      text-align: left;
+    }
+
+    .linear-probe-table thead th {
+      background: rgba(233, 243, 236, 0.72);
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    .linear-probe-plots {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .linear-probe-plots {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      }
+    }
+
+    @media (max-width: 480px) {
+      .linear-probe-plots {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .linear-probe-plots img {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid rgba(22, 32, 24, 0.1);
+      background: #fff;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 3.8vw, 3.5rem);
+      line-height: 1.02;
+      letter-spacing: -0.04em;
+    }
+
+    .subtitle {
+      margin: 10px 0 0;
+      color: var(--muted);
+      max-width: 68ch;
+      font-size: 0.98rem;
+      line-height: 1.55;
+    }
+
+    .meta-card {
+      padding: 20px 22px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .meta-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .meta-item {
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid rgba(22, 32, 24, 0.08);
+    }
+
+    .meta-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .meta-value {
+      font-size: 0.95rem;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 18px 0;
+      align-items: center;
+    }
+
+    .actions select {
+      appearance: none;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      padding: 10px 38px 10px 18px;
+      background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23626e67' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
+      background-size: 14px;
+      color: var(--text);
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .actions select:hover {
+      border-color: var(--accent);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    #saliencyParamSelect {
+      min-width: 200px;
+    }
+
+    @media (max-width: 480px) {
+      .actions {
+        gap: 8px;
+      }
+
+      .actions button {
+        padding: 9px 12px;
+        font-size: 0.9rem;
+      }
+
+      #saliencyParamSelect {
+        margin-left: 0;
+        width: 100%;
+      }
+    }
+
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 22px;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .primary {
+      background: linear-gradient(135deg, var(--accent), #1a3d2c);
+      color: white;
+      box-shadow: 0 8px 20px rgba(46, 92, 67, 0.25);
+    }
+
+    .primary:hover {
+      box-shadow: 0 12px 28px rgba(46, 92, 67, 0.35);
+    }
+
+    .secondary {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .secondary:hover {
+      border-color: var(--accent);
+      background: #fafafa;
+    }
+
+    .secondary.attention {
+      background: linear-gradient(135deg, #c96a29, #9b3f14);
+      color: #fff;
+      border-color: rgba(123, 43, 12, 0.55);
+      box-shadow: 0 14px 28px rgba(155, 63, 20, 0.28);
+      animation: renderPulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes renderPulse {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-1px); }
+    }
+
+    .ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px dashed rgba(22, 32, 24, 0.16);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+      align-items: start;
+    }
+
+    #imageGridPanel {
+      padding: 24px;
+      border-radius: var(--radius-lg);
+    }
+
+    .panel {
+      padding: 18px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 1.05rem;
+      margin: 0;
+    }
+
+    .panel-note {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .panel-tools {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .collapse-toggle {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(22, 32, 24, 0.12);
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.82rem;
+    }
+
+    .collapsible-body.collapsed {
+      display: none;
+    }
+
+    .collapsed .collapse-toggle {
+      opacity: 0.82;
+    }
+
+    .filter-summary {
+      margin-left: auto;
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    .mini-toggle {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(22, 32, 24, 0.12);
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.82rem;
+    }
+
+    .candidate-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 8px 0 4px;
+      align-items: flex-start;
+    }
+
+    .candidate-card {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(22, 32, 24, 0.10);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .candidate-card.disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .candidate-card .hint {
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .candidate-card.dragging,
+    .param-card.dragging {
+      opacity: 0.55;
+    }
+
+    .drop-zone-active {
+      border-radius: 18px;
+      border: 1px dashed rgba(47, 107, 72, 0.25);
+      padding: 6px;
+      background: rgba(255, 255, 255, 0.38);
+    }
+
+    .drop-zone-active.drag-over {
+      border-color: rgba(47, 107, 72, 0.55);
+      background: rgba(233, 243, 236, 0.72);
+    }
+
+    .param-list {
+      display: grid;
+      gap: 14px;
+      max-height: none;
+      overflow: visible;
+      padding-right: 4px;
+    }
+
+    .param-card {
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(22, 32, 24, 0.09);
+    }
+
+    .param-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .param-name {
+      font-weight: 800;
+      font-size: 0.98rem;
+    }
+
+    .param-value {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    .param-help {
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    .lock-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      color: var(--muted);
+      font-size: 0.84rem;
+      user-select: none;
+    }
+
+    .lock-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+    }
+
+    .param-card.locked {
+      border-color: rgba(47, 107, 72, 0.34);
+      background: rgba(233, 243, 236, 0.82);
+    }
+
+    .range-row {
+      display: grid;
+      grid-template-columns: 1fr 92px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    @media (max-width: 480px) {
+      .range-row {
+        grid-template-columns: 1fr 80px;
+        gap: 8px;
+      }
+    }
+
+    .slider-wrap {
+      display: grid;
+      gap: 8px;
+    }
+
+    .tick-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 0.74rem;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+    }
+
+    .tick-strip span {
+      position: relative;
+      white-space: nowrap;
+    }
+
+    .tick-strip span::before {
+      content: "";
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 1px;
+      height: 6px;
+      background: rgba(22, 32, 24, 0.25);
+    }
+
+    .tick-strip .tick-empty {
+      color: rgba(91, 106, 98, 0.65);
+      font-style: italic;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(22, 32, 24, 0.14);
+      background: white;
+      font: inherit;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="number"]:focus, input[type="range"]:focus {
+      outline: 2px solid rgba(47, 107, 72, 0.22);
+      outline-offset: 2px;
+    }
+
+    .preview-panel {
+      display: grid;
+      gap: 14px;
+    }
+
+    .analysis-grid-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1200px) {
+      .analysis-grid-layout { grid-template-columns: 1fr; }
+    }
+
+    .analysis-grid-layout .section {
+      margin-top: 0;
+      height: 100%;
+    }
+
+    /* Hover preview card */
+    .hover-preview-card {
+      position: fixed;
+      z-index: 500;
+      width: 420px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.97) translateY(6px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      overflow: hidden;
+    }
+
+    .hover-preview-card.visible {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: auto;
+    }
+
+    .hover-preview-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px 10px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .hover-preview-name {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      max-width: 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .hover-preview-mode-btns {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .hover-mode-btn {
+      padding: 6px 14px !important;
+      font-size: 0.78rem !important;
+      font-weight: 700;
+      border-radius: 999px;
+      border: 1px solid var(--border) !important;
+      background: #fff !important;
+      color: var(--muted) !important;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      box-shadow: none !important;
+    }
+
+    .hover-mode-btn.active {
+      background: var(--accent) !important;
+      color: #fff !important;
+      border-color: var(--accent) !important;
+    }
+
+    .hover-saliency-select {
+      appearance: none;
+      padding: 5px 28px 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23626e67' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
+      background-size: 12px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .hover-preview-img-wrap {
+      width: 100%;
+      aspect-ratio: 1;
+      overflow: hidden;
+      background: #f4f2ee;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hover-preview-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .hover-preview-dist {
+      padding: 10px 16px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .overlay-eye-btn {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      min-height: 38px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(22, 32, 24, 0.16);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      z-index: 45;
+      box-shadow: 0 8px 22px rgba(20, 28, 21, 0.15);
+    }
+
+    .overlay-eye-icon {
+      font-size: 1.05rem;
+      line-height: 1;
+    }
+
+    .overlay-eye-label {
+      white-space: nowrap;
+      font-size: 0.84rem;
+      letter-spacing: 0.01em;
+    }
+
+    .parameter-overlay {
+      position: fixed;
+      right: 24px;
+      bottom: 74px;
+      top: auto;
+      width: min(400px, calc(100% - 48px));
+      max-height: calc(100vh - 160px);
+      overflow: auto;
+      z-index: 100;
+      padding: 22px;
+      border-radius: var(--radius-lg);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(24px);
+      box-shadow: var(--shadow-lg);
+    }
+    
+    .parameter-overlay .section-heading {
+      margin-top: 24px;
+    }
+    
+    .parameter-overlay .section-heading:first-child {
+      margin-top: 0;
+    }
+
+    .parameter-overlay.hidden {
+      display: none;
+    }
+
+    .parameter-overlay .param-list {
+      max-height: none;
+      overflow: visible;
+      padding-right: 0;
+    }
+
+    .parameter-overlay .candidate-grid {
+      padding-top: 4px;
+    }
+
+    .parameter-overlay .section-heading {
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 860px) {
+      .parameter-overlay {
+        width: min(420px, calc(100% - 24px));
+        right: 12px;
+        top: 12px;
+        max-height: calc(100vh - 74px);
+      }
+
+      .overlay-eye-btn {
+        bottom: 12px;
+        right: 12px;
+        left: auto;
+      }
+    }
+
+    .preview-frame {
+      border-radius: 22px;
+      border: 1px solid rgba(22, 32, 24, 0.10);
+      background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(246,240,231,0.95));
+      overflow: hidden;
+      min-height: 520px;
+      display: grid;
+      place-items: center;
+    }
+
+    .preview-frame img {
+      display: block;
+      max-width: 100%;
+      max-height: 820px;
+      object-fit: contain;
+    }
+
+    .placeholder {
+      text-align: center;
+      color: var(--muted);
+      padding: 34px;
+      line-height: 1.6;
+    }
+
+    .status-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 768px) {
+      .status-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 480px) {
+      .status-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .status-item {
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.6);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .status-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .status-value {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent);
+      word-break: break-all;
+    }
+
+    .cache-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .cache-grid {
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      }
+    }
+
+    @media (max-width: 480px) {
+      .cache-grid {
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      }
+    }
+
+    .cache-card {
+      padding: 18px;
+      cursor: pointer;
+      background: var(--panel);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .cache-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lg);
+      border-color: var(--accent);
+    }
+
+    .cache-card.active {
+      border-color: var(--accent);
+      background: var(--panel-strong);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+    
+    .cache-card .thumb {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      margin-bottom: 14px;
+      background: var(--accent-soft);
+    }
+
+    .cache-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cache-title {
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .cache-meta {
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .bivar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 8px;
+      justify-content: flex-start;
+    }
+
+    .bivar-control-group {
+      margin-bottom: 8px;
+    }
+
+    .bivar-control-label {
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      margin: 2px 0 6px;
+      text-transform: none;
+    }
+
+    .bivar-controls select {
+      border-radius: 999px;
+      border: 1px solid rgba(22, 32, 24, 0.12);
+      padding: 8px 12px;
+      background: #fff;
+      color: var(--text);
+      font: inherit;
+    }
+
+    #pairwisePairSelect {
+      min-width: 240px;
+    }
+
+    .bivar-meta {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+    }
+
+    .bivar-wrap {
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: rgba(255,255,255,0.6);
+      max-height: 800px;
+      width: 100%;
+    }
+
+    .bivar-grid-shell {
+      display: grid;
+      gap: 10px;
+      padding: 10px;
+    }
+
+    .bivar-axis-top {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .bivar-table-shell {
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .bivar-axis-left {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      transform: rotate(-90deg);
+      white-space: nowrap;
+    }
+
+    .pairwise-table {
+      display: grid;
+      gap: 8px;
+      max-height: 380px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .pairwise-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.6fr) minmax(0, 0.6fr) minmax(0, 0.6fr);
+      gap: 8px;
+      align-items: center;
+      padding: 10px 12px;
+      min-width: 540px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid rgba(22, 32, 24, 0.08);
+      cursor: pointer;
+    }
+
+    .pairwise-row:hover {
+      border-color: rgba(47, 107, 72, 0.22);
+      background: rgba(233, 243, 236, 0.82);
+    }
+
+    .pairwise-row.is-selected {
+      border-color: rgba(47, 107, 72, 0.38);
+      background: rgba(225, 238, 230, 0.95);
+    }
+
+    .pairwise-row-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.6fr) minmax(0, 0.6fr) minmax(0, 0.6fr);
+      gap: 8px;
+      min-width: 540px;
+      padding: 0 12px 4px;
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .pairwise-row .pair-name { font-weight: 800; }
+    .pairwise-row .pair-value {
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .pairwise-grid-panel {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(248, 245, 239, 0.7);
+      border: 1px solid rgba(22, 32, 24, 0.08);
+      overflow-x: auto;
+    }
+
+    .pairwise-grid-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .pairwise-grid-title strong {
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    .pairwise-grid-table {
+      border-collapse: collapse;
+      width: max-content;
+      min-width: 100%;
+    }
+
+    .pairwise-grid-table th,
+    .pairwise-grid-table td {
+      border: 1px solid rgba(22, 32, 24, 0.08);
+      padding: 7px 8px;
+      text-align: center;
+      vertical-align: middle;
+      font-size: 0.76rem;
+      white-space: nowrap;
+    }
+
+    .pairwise-grid-table thead th {
+      position: sticky;
+      top: 0;
+      background: #f8f5ef;
+      z-index: 1;
+    }
+
+    .pairwise-grid-row-label {
+      position: sticky;
+      left: 0;
+      background: #f8f5ef;
+      z-index: 1;
+      font-weight: 700;
+    }
+
+    .pairwise-grid-cell {
+      font-variant-numeric: tabular-nums;
+      min-width: 68px;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .bivar-grid-shell {
+      display: grid;
+      gap: 16px;
+      width: max-content;
+      min-width: 100%;
+    }
+
+    .bivar-grid-head {
+      display: grid;
+      grid-template-columns: 84px repeat(var(--bivar-cols, 1), 120px);
+      gap: 16px;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #f8f5ef;
+      padding-bottom: 4px;
+    }
+
+    .bivar-grid-head-spacer {
+      height: 1px;
+    }
+
+    .bivar-grid-head-label,
+    .bivar-row-label {
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .bivar-grid-row {
+      display: grid;
+      grid-template-columns: 84px repeat(var(--bivar-cols, 1), 120px);
+      gap: 16px;
+      align-items: center;
+    }
+
+    .bivar-row-label {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background: #f8f5ef;
+      padding: 8px 6px;
+    }
+
+    .bivar-cell {
+      width: 120px;
+      height: 120px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.9);
+      display: grid;
+      place-items: center;
+      position: relative;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .bivar-cell:hover {
+      transform: scale(1.04);
+      z-index: 2;
+      box-shadow: var(--shadow-md);
+      border-color: var(--accent);
+    }
+
+    .bivar-cell-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      cursor: pointer;
+    }
+
+    .bivar-cell-distance {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      font-size: 0.65rem;
+      font-weight: 800;
+      line-height: 1;
+      text-align: center;
+      padding: 4px 3px;
+      background: linear-gradient(180deg, rgba(16, 22, 17, 0.0), rgba(16, 22, 17, 0.72));
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+    }
+
+    .bivar-cell-empty {
+      color: var(--muted);
+      font-size: 0.72rem;
+      line-height: 1.1;
+      text-align: center;
+      padding: 8px;
+    }
+
+    .section {
+      margin-top: 18px;
+    }
+
+    .section h2 {
+      margin: 0 0 10px;
+      font-size: 1.05rem;
+    }
+
+    .footer-note {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 0.87rem;
+      line-height: 1.5;
+    }
+
+    .render-overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(8, 12, 9, 0.52);
+      backdrop-filter: blur(8px);
+      z-index: 50;
+    }
+
+    .render-overlay.visible {
+      display: flex;
+    }
+
+    .render-overlay-card {
+      width: min(760px, 100%);
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(22, 32, 24, 0.10);
+      padding: 20px;
+    }
+
+    .render-overlay-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .render-title {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .render-status {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 12px;
+    }
+
+    .progress-shell {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(22, 32, 24, 0.08);
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), #6f9f79);
+      transition: width 120ms linear;
+    }
+
+    .render-log {
+      margin: 14px 0 0;
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(22, 32, 24, 0.04);
+      max-height: 220px;
+      overflow: auto;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+
+    @media (max-width: 1100px) {
+      .hero, .layout { grid-template-columns: 1fr; }
+      .analysis-grid-layout { grid-template-columns: 1fr; }
+      .status-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .param-list { max-height: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="hero">
+      <div class="title-card">
+        <div class="eyebrow">Helios parameter explorer</div>
+        <h1>Visualize how each parameter shifts the rendered plant scene.</h1>
+        <p class="subtitle">
+          Move sliders to inspect the parameter space, load the closest cached sample from
+          OUTPUT_ROOT, or render a fresh image directly with Helios when you need a new combination.
+        </p>
+      </div>
+      <div class="meta-card">
+        <div class="meta-grid">
+          <div class="meta-item">
+            <div class="meta-label">Config source</div>
+            <div class="meta-value" id="configSource">{{ initial_state.config_path }}</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Output root</div>
+            <div class="meta-value" id="outputRoot">{{ initial_state.output_root }}</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Helios executable</div>
+            <div class="meta-value" id="heliosExe">{{ initial_state.executable }}</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Cache records</div>
+            <div class="meta-value" id="cacheCount">{{ initial_state.cache_count }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="overlay-eye-btn" id="toggleOverlayBtn" type="button" title="Show or hide slider overlay" aria-label="Show or hide slider overlay" aria-pressed="true"><span class="overlay-eye-icon">&#128065;</span><span class="overlay-eye-label">Show parameters</span></button>
+
+    <div class="parameter-overlay" id="parametersOverlay">
+      <div class="section-heading">
+        <div>
+          <h2 class="panel-title">Controls</h2>
+          <div class="panel-note">Global and view actions.</div>
+        </div>
+      </div>
+      <div class="actions" style="margin: 4px 0 16px;">
+        <button class="primary" id="previewBtn">Load cached preview</button>
+        <button class="secondary" id="resetBtn">Reset to medians</button>
+        <button class="ghost" id="refreshBtn">Refresh cache index</button>
+      </div>
+
+      <!-- Hidden elements kept for JS compatibility -->
+      <select id="previewResolutionSelect" aria-label="Preview resolution" style="display:none"></select>
+      <select id="saliencyParamSelect" style="display:none"></select>
+      <button id="viewOriginalBtn" type="button" style="display:none">Original</button>
+      <button id="viewDinoBtn" type="button" style="display:none">DINO Saliency</button>
+      <button id="viewQwenBtn" type="button" style="display:none">Qwen Saliency</button>
+
+      <div class="section-heading">
+        <div>
+          <h2 class="panel-title">Parameters</h2>
+          <div class="panel-note">Compact slider panel over preview.</div>
+        </div>
+        <div class="panel-tools">
+          <button class="secondary" id="renderBtn" type="button">Render with Helios</button>
+        </div>
+      </div>
+      <div>
+        <div class="section-heading" style="margin-top: 6px;">
+          <div>
+            <h2 class="panel-title" style="font-size: 0.95rem;">Candidates</h2>
+            <div class="panel-note">All numeric parameters discovered from the debug config.</div>
+          </div>
+        </div>
+        <div class="candidate-grid" id="candidateList">
+          {% for spec in initial_inactive_specs %}
+          <div class="candidate-card" data-param-name="{{ spec.name }}">
+            <span>{{ spec.name }}</span>
+            <span class="hint">click to enable</span>
+          </div>
+          {% endfor %}
+          {% if not initial_inactive_specs %}
+          <div class="placeholder" style="padding: 16px 0">All parameters are currently enabled.</div>
+          {% endif %}
+        </div>
+        <div class="section-heading" style="margin-top: 18px;">
+          <div>
+            <h2 class="panel-title" style="font-size: 0.95rem;">Enabled parameters</h2>
+            <div class="panel-note">Enabled parameters. Each parameter can be fixed to its median.</div>
+          </div>
+        </div>
+        <div class="param-list" id="paramList">
+          {% for spec in initial_active_specs %}
+          <div class="param-card" data-param-name="{{ spec.name }}">
+            <div class="param-top">
+              <div class="param-name">{{ spec.name }}</div>
+              <div class="param-value">{{ '%.4f'|format(spec.default) }}</div>
+            </div>
+            <div class="param-help">{{ spec.min }} to {{ spec.max }} • step {{ spec.step }}</div>
+          </div>
+          {% endfor %}
+          {% if not initial_active_specs %}
+          <div class="placeholder" style="padding: 16px 0">Click a candidate above to enable it.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="layout">
+      <!-- Image Grid at the top -->
+      <div class="panel section" id="imageGridPanel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Image Grid</h2>
+            <div class="panel-note">Hover over any cell to preview. X/Y grid uses cached renders, and text color encodes embedding distance magnitude.</div>
+          </div>
+          <div class="panel-tools">
+            <button class="collapse-toggle" id="toggleHoverPreviewBtn" type="button" title="Toggle hover preview">👁 Hover: ON</button>
+          </div>
+        </div>
+        <div class="bivar-control-group">
+          <div class="bivar-control-label">X | Y | X * Y</div>
+          <div class="bivar-controls">
+            <select id="bivarXSelect" aria-label="X axis parameter"></select>
+            <select id="bivarYSelect" aria-label="Y axis parameter"></select>
+            <select id="pairwisePairSelect" aria-label="Pair selection"></select>
+          </div>
+        </div>
+        <div class="bivar-control-group">
+          <div class="bivar-control-label">embedding model | type</div>
+          <div class="bivar-controls">
+            <select id="pairwiseModelSelect" aria-label="Interaction model"></select>
+            <select id="pairwiseLayerSelect" aria-label="Interaction layer"></select>
+          </div>
+        </div>
+        <div class="panel-note" id="bivarLoadHint" style="margin-top: 6px;"></div>
+        <div class="bivar-meta" id="pairwiseMeta">dinov2 / embedding • 0 pairs</div>
+        <div class="bivar-meta" id="bivarMeta">Select X/Y parameters and load the image grid.</div>
+        <div class="bivar-wrap">
+          <div id="bivarGrid" class="placeholder" style="padding: 18px;">No grid loaded yet.</div>
+        </div>
+      </div>
+
+      <!-- Status + Dataset + Linear Probe -->
+      <div class="bottom-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Current status</h2>
+              <div class="panel-note">Nearest cached record and render details.</div>
+            </div>
+          </div>
+          <div class="status-bar">
+            <div class="status-item">
+              <div class="status-label">Mode</div>
+              <div class="status-value" id="statusMode">idle</div>
+            </div>
+            <div class="status-item">
+              <div class="status-label">Best match</div>
+              <div class="status-value" id="statusMatch">none</div>
+            </div>
+            <div class="status-item">
+              <div class="status-label">Distance</div>
+              <div class="status-value" id="statusDistance">n/a</div>
+            </div>
+            <div class="status-item">
+              <div class="status-label">Render output</div>
+              <div class="status-value" id="statusRender">n/a</div>
+            </div>
+          </div>
+          <div class="footer-note" id="statusSummary"></div>
+        </div>
+
+        <div class="panel section">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Linear Probe Metrics (R² / RMSE)</h2>
+              <div class="panel-note">Cross-validated summary table and publication-ready plots from analysis artifacts.</div>
+            </div>
+          </div>
+          <div class="bivar-meta" id="linearProbeMeta">Load analysis to see linear probe metrics.</div>
+          <div id="linearProbeTable" class="linear-probe-table" style="margin-top: 10px;"></div>
+          <div id="linearProbePlots" class="linear-probe-plots" style="margin-top: 12px;"></div>
+          <div id="embeddingSidecarList" style="margin-top: 12px;"></div>
+        </div>
+
+        <div class="panel section">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Dataset</h2>
+              <div class="panel-note">Click any record to restore its exact values and preview its image.</div>
+            </div>
+            <div class="panel-tools">
+              <div class="filter-summary" id="cacheFilterSummary">0 / 0 visible</div>
+              <button class="collapse-toggle" id="toggleCacheBtn" type="button">Collapse</button>
+            </div>
+          </div>
+          <div class="collapsible-body" id="cacheBody">
+            <div class="cache-grid" id="cacheGrid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hidden previewFrame kept for JS compatibility -->
+    <div id="previewFrame" style="display:none"></div>
+    <div id="previewNote" style="display:none"></div>
+
+  </div><!-- /.shell -->
+
+  <div class="render-overlay" id="renderOverlay" aria-hidden="true">
+    <div class="render-overlay-card">
+      <div class="render-overlay-top">
+        <h2 class="render-title">Rendering with Helios</h2>
+        <div class="meta-value" id="renderPercent">0%</div>
+      </div>
+      <div class="render-status" id="renderStatus">Waiting to start.</div>
+      <div class="progress-shell"><div class="progress-bar" id="renderProgressBar"></div></div>
+      <pre class="render-log" id="renderLog">No output yet.</pre>
+    </div>
+  </div>
+
+  <!-- Hover preview card -->
+  <div id="hoverPreviewCard" class="hover-preview-card" aria-hidden="true">
+    <div class="hover-preview-toolbar">
+      <div class="hover-preview-name" id="hoverPreviewName"></div>
+      <div class="hover-preview-mode-btns">
+        <button class="hover-mode-btn active" data-mode="original" id="hoverBtnOriginal">Original</button>
+        <button class="hover-mode-btn" data-mode="dino" id="hoverBtnDino">DINO</button>
+        <button class="hover-mode-btn" data-mode="qwen" id="hoverBtnQwen">Qwen</button>
+        <select id="hoverSaliencyParamSelect" class="hover-saliency-select"></select>
+      </div>
+    </div>
+    <div class="hover-preview-img-wrap">
+      <img id="hoverPreviewImg" src="" alt="hover preview" />
+    </div>
+    <div class="hover-preview-dist" id="hoverPreviewDist"></div>
+  </div>
+
+  <script>
+    window.__INITIAL_STATE__ = {{ initial_state | tojson }};
+  </script>
+
+  <script>
+    const INITIAL_STATE = window.__INITIAL_STATE__ || {};
+
+    const DEFAULT_ACTIVE_PARAMETER_NAMES = [
+      'DAP',
+      'Sun Elevation',
+      'Sun Azimuth',
+      'Leaf Layers',
+      'Chlorophyll',
+      'Leaf Pitch',
+    ];
+
+    const PREVIEW_RESOLUTION_PRESETS = {
+      fast: { label: 'Preview 640', maxWidth: 640, quality: 52 },
+      balanced: { label: 'Preview 896', maxWidth: 896, quality: 62 },
+      detail: { label: 'Preview 1280', maxWidth: 1280, quality: 74 },
+      original: { label: 'Original size', maxWidth: 4096, quality: 82 },
+    };
+
+    const appState = {
+      allSpecs: [],
+      specs: [],
+      values: {},
+      lastManualValues: {},
+      fixed: {},
+      cachedTicksByParam: {},
+      allowedTicksByParam: {},
+      activeParamNames: [],
+      renderJobId: null,
+      renderPollTimer: null,
+      cacheRecords: [],
+      cacheCardById: {},
+      cacheIndexBySpecValue: {},
+      activeRecordId: null,
+      analysis: { qwen: {}, dino: {}, interaction_effect: {}, embeddings: {}, artifacts: {}, report_path: null },
+      previewMode: 'original',
+      selectedSaliencyParam: null,
+      selectedInteractionModel: null,
+      selectedInteractionLayer: null,
+      selectedPairKey: null,
+      bivarXParam: null,
+      bivarYParam: null,
+      bivarReferenceRecordId: null,
+      previewBaseUrl: null,
+      previewBaseAlt: null,
+      previewTimer: null,
+      previewResolution: 'balanced',
+      bivarTimer: null,
+      currentPreviewUrl: null,
+      filterTimer: null,
+      overlayVisible: true,
+      collapsedSections: { cache: true },
+    };
+
+    const elements = {
+      configSource: document.getElementById('configSource'),
+      outputRoot: document.getElementById('outputRoot'),
+      heliosExe: document.getElementById('heliosExe'),
+      cacheCount: document.getElementById('cacheCount'),
+      paramList: document.getElementById('paramList'),
+      previewFrame: document.getElementById('previewFrame'),
+      previewNote: document.getElementById('previewNote'),
+      statusMode: document.getElementById('statusMode'),
+      statusMatch: document.getElementById('statusMatch'),
+      statusDistance: document.getElementById('statusDistance'),
+      statusRender: document.getElementById('statusRender'),
+      statusSummary: document.getElementById('statusSummary'),
+      cacheGrid: document.getElementById('cacheGrid'),
+      viewOriginalBtn: document.getElementById('viewOriginalBtn'),
+      viewDinoBtn: document.getElementById('viewDinoBtn'),
+      viewQwenBtn: document.getElementById('viewQwenBtn'),
+      previewResolutionSelect: document.getElementById('previewResolutionSelect'),
+      saliencyParamSelect: document.getElementById('saliencyParamSelect'),
+      pairwiseModelSelect: document.getElementById('pairwiseModelSelect'),
+      pairwiseLayerSelect: document.getElementById('pairwiseLayerSelect'),
+      pairwisePairSelect: document.getElementById('pairwisePairSelect'),
+      pairwiseMeta: document.getElementById('pairwiseMeta'),
+      linearProbeMeta: document.getElementById('linearProbeMeta'),
+      linearProbeTable: document.getElementById('linearProbeTable'),
+      linearProbePlots: document.getElementById('linearProbePlots'),
+      embeddingSidecarList: document.getElementById('embeddingSidecarList'),
+      bivarXSelect: document.getElementById('bivarXSelect'),
+      bivarYSelect: document.getElementById('bivarYSelect'),
+      bivarLoadHint: document.getElementById('bivarLoadHint'),
+      bivarGrid: document.getElementById('bivarGrid'),
+      bivarMeta: document.getElementById('bivarMeta'),
+      cacheFilterSummary: document.getElementById('cacheFilterSummary'),
+      candidateList: document.getElementById('candidateList'),
+      parametersOverlay: document.getElementById('parametersOverlay'),
+      cacheBody: document.getElementById('cacheBody'),
+      toggleOverlayBtn: document.getElementById('toggleOverlayBtn'),
+      toggleCacheBtn: document.getElementById('toggleCacheBtn'),
+      previewBtn: document.getElementById('previewBtn'),
+      renderBtn: document.getElementById('renderBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      refreshBtn: document.getElementById('refreshBtn'),
+      renderOverlay: document.getElementById('renderOverlay'),
+      renderPercent: document.getElementById('renderPercent'),
+      renderStatus: document.getElementById('renderStatus'),
+      renderProgressBar: document.getElementById('renderProgressBar'),
+      renderLog: document.getElementById('renderLog'),
+    };
+
+    function formatValue(value, precision) {
+      if (Number.isInteger(value)) {
+        return String(value);
+      }
+      return Number(value).toFixed(Math.min(precision, 5));
+    }
+
+    function toDomId(value) {
+      return String(value).replace(/[^a-zA-Z0-9_-]+/g, '_');
+    }
+
+    const UI_STATE_KEY = 'visualize_parameters_ui_state_v3';
+
+    function loadUiState() {
+      try {
+        const raw = window.localStorage.getItem(UI_STATE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (error) {
+        return {};
+      }
+    }
+
+    function saveUiState() {
+      try {
+        window.localStorage.setItem(UI_STATE_KEY, JSON.stringify({
+          activeParamNames: appState.activeParamNames,
+          fixed: appState.fixed,
+          lastManualValues: appState.lastManualValues,
+          previewResolution: appState.previewResolution,
+          overlayVisible: appState.overlayVisible,
+          collapsedSections: appState.collapsedSections,
+        }));
+      } catch (error) {
+        // Ignore storage failures in private or restricted browsing modes.
+      }
+    }
+
+    function isPlainObject(value) {
+      return value !== null && typeof value === 'object' && !Array.isArray(value);
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function optimizedImageUrl(url, options = {}) {
+      if (!url) {
+        return url;
+      }
+      const params = new URLSearchParams();
+      if (Number.isFinite(options.w) && options.w > 0) {
+        params.set('w', String(Math.round(options.w)));
+      }
+      if (Number.isFinite(options.h) && options.h > 0) {
+        params.set('h', String(Math.round(options.h)));
+      }
+      if (options.fmt) {
+        params.set('fmt', String(options.fmt));
+      }
+      if (Number.isFinite(options.q) && options.q > 0) {
+        params.set('q', String(Math.round(options.q)));
+      }
+      const query = params.toString();
+      if (!query) {
+        return url;
+      }
+      return url.includes('?') ? `${url}&${query}` : `${url}?${query}`;
+    }
+
+    function previewRequestWidth() {
+      const frameWidth = elements.previewFrame ? Number(elements.previewFrame.clientWidth || 0) : 0;
+      const viewportWidth = Number(window.innerWidth || 0);
+      const baseWidth = frameWidth > 0 ? frameWidth : Math.max(640, Math.min(960, viewportWidth - 380));
+      const dpr = Math.max(1, Math.min(2, Number(window.devicePixelRatio || 1)));
+      return Math.max(640, Math.min(1280, Math.round(baseWidth * dpr)));
+    }
+
+    function loadPreviewResolution() {
+      const savedState = loadUiState();
+      const selected = savedState.previewResolution;
+      if (selected && PREVIEW_RESOLUTION_PRESETS[selected]) {
+        return selected;
+      }
+      return 'balanced';
+    }
+
+    function setupPreviewResolutionSelect() {
+      if (!elements.previewResolutionSelect) {
+        return;
+      }
+      elements.previewResolutionSelect.innerHTML = '';
+      for (const [key, preset] of Object.entries(PREVIEW_RESOLUTION_PRESETS)) {
+        const option = document.createElement('option');
+        option.value = key;
+        option.textContent = preset.label;
+        elements.previewResolutionSelect.appendChild(option);
+      }
+      if (!PREVIEW_RESOLUTION_PRESETS[appState.previewResolution]) {
+        appState.previewResolution = 'balanced';
+      }
+      elements.previewResolutionSelect.value = appState.previewResolution;
+    }
+
+    function previewRenderOptions() {
+      const selected = PREVIEW_RESOLUTION_PRESETS[appState.previewResolution] || PREVIEW_RESOLUTION_PRESETS.balanced;
+      const requestedWidth = previewRequestWidth();
+      const width = Math.max(360, Math.min(selected.maxWidth, requestedWidth));
+      return { w: width, fmt: 'webp', q: selected.quality };
+    }
+
+    function setPreviewSingleImage(baseUrl, altText) {
+      elements.previewFrame.innerHTML = '';
+      const image = document.createElement('img');
+      image.alt = altText || 'Preview image';
+      image.loading = 'eager';
+      image.decoding = 'async';
+      image.src = optimizedImageUrl(baseUrl, previewRenderOptions());
+
+      elements.previewFrame.appendChild(image);
+    }
+
+    function loadCollapsedSections() {
+      const savedState = loadUiState();
+      const collapsed = isPlainObject(savedState.collapsedSections) ? savedState.collapsedSections : {};
+      return {
+        cache: collapsed.cache === undefined ? true : Boolean(collapsed.cache),
+      };
+    }
+
+    function loadOverlayVisible() {
+      const savedState = loadUiState();
+      return savedState.overlayVisible === undefined ? true : Boolean(savedState.overlayVisible);
+    }
+
+    function setOverlayVisible(visible) {
+      appState.overlayVisible = Boolean(visible);
+      if (elements.parametersOverlay) {
+        elements.parametersOverlay.classList.toggle('hidden', !appState.overlayVisible);
+      }
+      if (elements.toggleOverlayBtn) {
+        elements.toggleOverlayBtn.setAttribute('aria-pressed', String(appState.overlayVisible));
+        const label = appState.overlayVisible ? 'Hide parameters' : 'Show parameters';
+        elements.toggleOverlayBtn.title = label;
+        elements.toggleOverlayBtn.setAttribute('aria-label', label);
+        elements.toggleOverlayBtn.innerHTML = `<span class="overlay-eye-icon">&#128065;</span><span class="overlay-eye-label">${label}</span>`;
+      }
+      saveUiState();
+    }
+
+    function setSectionCollapsed(sectionName, collapsed) {
+      if (!appState.collapsedSections) {
+        appState.collapsedSections = { cache: true };
+      }
+      appState.collapsedSections[sectionName] = Boolean(collapsed);
+      if (sectionName === 'cache') {
+        elements.cacheBody.classList.toggle('collapsed', collapsed);
+        elements.toggleCacheBtn.textContent = collapsed ? 'Expand' : 'Collapse';
+      }
+      saveUiState();
+    }
+
+    function updateBivarLoadAvailability() {
+      const enabledCount = getActiveSpecs().length;
+      const canLoad = enabledCount >= 2 && Boolean(appState.bivarXParam) && Boolean(appState.bivarYParam) && appState.bivarXParam !== appState.bivarYParam;
+      if (enabledCount < 2) {
+        elements.bivarLoadHint.textContent = 'Enable at least 2 parameters to auto-load a 2D grid.';
+      } else {
+        elements.bivarLoadHint.textContent = '';
+      }
+      return canLoad;
+    }
+
+    function getActiveSpecs() {
+      const activeNames = new Set(appState.activeParamNames);
+      return appState.allSpecs.filter(spec => activeNames.has(spec.name));
+    }
+
+    function getInactiveSpecs() {
+      const activeNames = new Set(appState.activeParamNames);
+      return appState.allSpecs.filter(spec => !activeNames.has(spec.name));
+    }
+
+    function getFixedSpecs() {
+      return appState.allSpecs.filter(spec => Boolean(appState.fixed[spec.name]));
+    }
+
+    function getSpecByName(name) {
+      return appState.allSpecs.find(spec => spec.name === name) || null;
+    }
+
+    function getDefaultActiveNames(allSpecs) {
+      const active = allSpecs
+        .map(spec => spec.name)
+        .filter(name => DEFAULT_ACTIVE_PARAMETER_NAMES.includes(name));
+      if (active.length) {
+        return active;
+      }
+      return allSpecs.slice(0, Math.min(6, allSpecs.length)).map(spec => spec.name);
+    }
+
+    function syncActiveSpecs() {
+      appState.specs = getActiveSpecs();
+    }
+
+    function addActiveParameter(name) {
+      if (!appState.activeParamNames.includes(name)) {
+        appState.activeParamNames.push(name);
+        syncActiveSpecs();
+        appState.fixed[name] = false;
+        renderParameterPanels();
+        syncControls(currentValuesPayload().values);
+        refreshBivarParamOptions();
+        saveUiState();
+      }
+    }
+
+    function removeActiveParameter(name) {
+      const index = appState.activeParamNames.indexOf(name);
+      if (index === -1) {
+        return;
+      }
+      appState.activeParamNames.splice(index, 1);
+      syncActiveSpecs();
+      appState.fixed[name] = true;
+      renderParameterPanels();
+      syncControls(currentValuesPayload().values);
+      refreshBivarParamOptions();
+      saveUiState();
+    }
+
+    function getTicksForParam(paramName) {
+      const allowed = appState.allowedTicksByParam[paramName];
+      if (Array.isArray(allowed) && allowed.length) {
+        return allowed;
+      }
+      return appState.cachedTicksByParam[paramName] || [];
+    }
+
+    function hasExactCachedMatch(values) {
+      const fixedSpecs = getFixedSpecs();
+      for (const record of appState.cacheRecords) {
+        let matched = true;
+        for (const spec of fixedSpecs) {
+          const current = values[spec.name];
+          const cached = record.values ? record.values[spec.name] : undefined;
+          if (!approximatelyEqualForSpec(spec, current, cached)) {
+            matched = false;
+            break;
+          }
+        }
+        if (matched) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function updateRenderButtonAttention(values) {
+      const hasActiveSpecs = appState.specs.length > 0;
+      const needsRender = hasActiveSpecs && !hasExactCachedMatch(values);
+      elements.renderBtn.classList.toggle('attention', needsRender);
+      if (needsRender) {
+        elements.renderBtn.textContent = 'Render with Helios (recommended)';
+      } else {
+        elements.renderBtn.textContent = 'Render with Helios';
+      }
+    }
+
+    function approximatelyEqualForSpec(spec, leftValue, rightValue) {
+      const left = Number(leftValue);
+      const right = Number(rightValue);
+      if (!Number.isFinite(left) || !Number.isFinite(right)) {
+        return false;
+      }
+      const precisionEps = Math.pow(10, -Math.min(spec.precision + 1, 6));
+      const stepEps = Number.isFinite(spec.step) ? Math.abs(spec.step) * 0.55 : 0;
+      const tolerance = Math.max(precisionEps, stepEps, 1e-6);
+      return Math.abs(left - right) <= tolerance;
+    }
+
+    function refreshAllowedTicks(referenceValues) {
+      const allowedByParam = {};
+      const specByName = {};
+      for (const spec of appState.allSpecs) {
+        specByName[spec.name] = spec;
+      }
+
+      for (const spec of appState.specs) {
+        const candidates = [];
+        for (const record of appState.cacheRecords) {
+          let matchesOtherParams = true;
+          for (const otherSpec of appState.specs) {
+            if (otherSpec.name === spec.name) {
+              continue;
+            }
+            const current = referenceValues[otherSpec.name];
+            const cached = record.values ? record.values[otherSpec.name] : undefined;
+            if (!approximatelyEqualForSpec(otherSpec, current, cached)) {
+              matchesOtherParams = false;
+              break;
+            }
+          }
+          if (matchesOtherParams && record.values && Number.isFinite(record.values[spec.name])) {
+            candidates.push(Number(record.values[spec.name]));
+          }
+        }
+
+        const roundedUnique = [...new Set(candidates.map(v => Number(v).toFixed(spec.precision)))]
+          .map(v => Number(v))
+          .sort((a, b) => a - b);
+
+        allowedByParam[spec.name] = roundedUnique;
+      }
+
+      appState.allowedTicksByParam = allowedByParam;
+
+      for (const spec of appState.specs) {
+        const allowed = allowedByParam[spec.name] || [];
+        const slider = document.querySelector(`input[type="range"][data-param-name="${spec.name}"]`);
+        const numeric = document.querySelector(`input[type="number"][data-param-name="${spec.name}"]`);
+        const tickList = document.getElementById(`ticks-${toDomId(spec.name)}`);
+        const tickStrip = document.querySelector(`[data-tick-for="${spec.name}"]`);
+
+        if (tickList) {
+          tickList.innerHTML = '';
+          for (const value of allowed) {
+            const option = document.createElement('option');
+            option.value = String(value);
+            tickList.appendChild(option);
+          }
+        }
+
+        if (tickStrip) {
+          tickStrip.innerHTML = '';
+          if (allowed.length === 0) {
+            const empty = document.createElement('span');
+            empty.className = 'tick-empty';
+            empty.textContent = 'no cached value for this combination';
+            tickStrip.appendChild(empty);
+          } else {
+            for (const value of allowed.slice(0, 12)) {
+              const label = document.createElement('span');
+              label.textContent = formatValue(value, spec.precision);
+              tickStrip.appendChild(label);
+            }
+            if (allowed.length > 12) {
+              const more = document.createElement('span');
+              more.className = 'tick-empty';
+              more.textContent = `+${allowed.length - 12} more`;
+              tickStrip.appendChild(more);
+            }
+          }
+        }
+
+        const locked = Boolean(appState.fixed[spec.name]);
+        const hasChoices = allowed.length > 0;
+        if (slider) {
+          slider.disabled = locked || !hasChoices;
+        }
+        if (numeric) {
+          numeric.disabled = locked || !hasChoices;
+        }
+      }
+    }
+
+    function snapToCachedTick(paramName, rawValue) {
+      const ticks = getTicksForParam(paramName);
+      const numericValue = Number(rawValue);
+      if (!Number.isFinite(numericValue) || !ticks.length) {
+        return numericValue;
+      }
+
+      let bestValue = ticks[0];
+      let bestDistance = Math.abs(numericValue - bestValue);
+      for (const tick of ticks.slice(1)) {
+        const distance = Math.abs(numericValue - tick);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          bestValue = tick;
+        }
+      }
+      return bestValue;
+    }
+
+    function getAdjacentCachedTick(paramName, currentValue, direction, jump = 1) {
+      const ticks = getTicksForParam(paramName);
+      if (!ticks.length) {
+        return Number(currentValue);
+      }
+
+      const sortedTicks = [...ticks].sort((left, right) => left - right);
+      const currentIndex = sortedTicks.findIndex(tick => tick >= Number(currentValue));
+      const safeIndex = currentIndex === -1 ? sortedTicks.length - 1 : currentIndex;
+      const offset = direction * Math.max(1, jump);
+      const nextIndex = Math.min(sortedTicks.length - 1, Math.max(0, safeIndex + offset));
+      return sortedTicks[nextIndex];
+    }
+
+    function setParamFixed(spec, locked) {
+      const slider = document.querySelector(`input[type="range"][data-param-name="${spec.name}"]`);
+      const numeric = document.querySelector(`input[type="number"][data-param-name="${spec.name}"]`);
+      const label = document.querySelector(`[data-value-for="${spec.name}"]`);
+      const card = document.querySelector(`[data-param-name="${spec.name}"]`);
+      const toggle = document.querySelector(`input[type="checkbox"][data-lock-for="${spec.name}"]`);
+
+      appState.fixed[spec.name] = Boolean(locked);
+
+      if (slider) {
+        slider.disabled = locked;
+      }
+      if (numeric) {
+        numeric.disabled = locked;
+        numeric.value = locked ? spec.default : appState.values[spec.name];
+      }
+      if (label) {
+        label.textContent = formatValue(locked ? spec.default : Number(appState.values[spec.name]), spec.precision);
+      }
+      if (card) {
+        card.classList.toggle('locked', locked);
+      }
+      if (toggle) {
+        toggle.checked = locked;
+      }
+
+      if (locked) {
+        appState.lastManualValues[spec.name] = Number(appState.values[spec.name]);
+        appState.values[spec.name] = spec.default;
+      } else {
+        const restoredValue = Number.isFinite(appState.lastManualValues[spec.name])
+          ? appState.lastManualValues[spec.name]
+          : Number(appState.values[spec.name]);
+        appState.values[spec.name] = restoredValue;
+      }
+      saveUiState();
+      refreshAllowedTicks(appState.values);
+      updateRenderButtonAttention(appState.values);
+      scheduleCacheFilter();
+      debouncePreview();
+      debounceBivariateGrid();
+    }
+
+    function setParamValue(spec, rawValue, source) {
+      const locked = Boolean(appState.fixed[spec.name]);
+      const slider = document.querySelector(`input[type="range"][data-param-name="${spec.name}"]`);
+      const numeric = document.querySelector(`input[type="number"][data-param-name="${spec.name}"]`);
+      const label = document.querySelector(`[data-value-for="${spec.name}"]`);
+      const currentValue = Number(rawValue);
+      const snappedValue = source === 'slider' ? snapToCachedTick(spec.name, currentValue) : currentValue;
+      const nextValue = locked ? spec.default : snappedValue;
+
+      if (!locked) {
+        appState.lastManualValues[spec.name] = nextValue;
+      }
+      appState.values[spec.name] = nextValue;
+
+      if (label) {
+        label.textContent = formatValue(nextValue, spec.precision);
+      }
+      if (numeric && !locked) {
+        numeric.value = nextValue;
+      }
+      if (slider) {
+        slider.value = locked ? spec.default : snapToCachedTick(spec.name, currentValue);
+      }
+
+      saveUiState();
+      refreshAllowedTicks(appState.values);
+      updateRenderButtonAttention(appState.values);
+      debouncePreview();
+      debounceBivariateGrid();
+    }
+
+    function debouncePreview() {
+      clearTimeout(appState.previewTimer);
+      appState.previewTimer = setTimeout(() => loadPreview(false), 220);
+    }
+
+    function debounceBivariateGrid() {
+      clearTimeout(appState.bivarTimer);
+      appState.bivarTimer = setTimeout(() => {
+        if (!appState.bivarXParam || !appState.bivarYParam || appState.bivarXParam === appState.bivarYParam) {
+          return;
+        }
+        loadBivariateGrid();
+      }, 180);
+    }
+
+    function setStatus(data) {
+      elements.statusMode.textContent = data.mode || 'idle';
+      elements.statusMatch.textContent = data.best_record ? data.best_record.name : 'none';
+      const distance = data.best_record ? data.best_record.distance : null;
+      elements.statusDistance.textContent = typeof distance === 'number' && Number.isFinite(distance)
+        ? distance.toFixed(4)
+        : 'n/a';
+      elements.statusRender.textContent = data.render_path || 'n/a';
+      elements.statusSummary.textContent = data.message || '';
+      elements.previewNote.textContent = data.message || 'Preview updated.';
+    }
+
+    function analysisMapFor(mode, paramName) {
+      if (!paramName || !appState.analysis || !appState.analysis[mode]) {
+        return null;
+      }
+      return appState.analysis[mode][paramName] || null;
+    }
+
+    function updatePreviewModeButtons() {
+      const originalActive = appState.previewMode === 'original';
+      const dinoActive = appState.previewMode === 'dino';
+      const qwenActive = appState.previewMode === 'qwen';
+      elements.viewOriginalBtn.classList.toggle('primary', originalActive);
+      elements.viewOriginalBtn.classList.toggle('secondary', !originalActive);
+      elements.viewDinoBtn.classList.toggle('primary', dinoActive);
+      elements.viewDinoBtn.classList.toggle('secondary', !dinoActive);
+      elements.viewQwenBtn.classList.toggle('primary', qwenActive);
+      elements.viewQwenBtn.classList.toggle('secondary', !qwenActive);
+    }
+
+    function refreshSaliencyParamOptions() {
+      const options = appState.allSpecs.map(spec => spec.name);
+      elements.saliencyParamSelect.innerHTML = '';
+      for (const name of options) {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        elements.saliencyParamSelect.appendChild(opt);
+      }
+      if (!appState.selectedSaliencyParam || !options.includes(appState.selectedSaliencyParam)) {
+        appState.selectedSaliencyParam = options.length ? options[0] : null;
+      }
+      if (appState.selectedSaliencyParam) {
+        elements.saliencyParamSelect.value = appState.selectedSaliencyParam;
+      }
+    }
+
+    function refreshBivarParamOptions() {
+      const options = getActiveSpecs().map(spec => spec.name);
+      elements.bivarXSelect.innerHTML = '';
+      elements.bivarYSelect.innerHTML = '';
+      for (const name of options) {
+        const xOpt = document.createElement('option');
+        xOpt.value = name;
+        xOpt.textContent = name;
+        elements.bivarXSelect.appendChild(xOpt);
+
+        const yOpt = document.createElement('option');
+        yOpt.value = name;
+        yOpt.textContent = name;
+        elements.bivarYSelect.appendChild(yOpt);
+      }
+
+      if (!appState.bivarXParam || !options.includes(appState.bivarXParam)) {
+        appState.bivarXParam = options[0] || null;
+      }
+      if (!appState.bivarYParam || !options.includes(appState.bivarYParam) || appState.bivarYParam === appState.bivarXParam) {
+        appState.bivarYParam = options.find(name => name !== appState.bivarXParam) || appState.bivarXParam;
+      }
+
+      if (appState.bivarXParam) {
+        elements.bivarXSelect.value = appState.bivarXParam;
+      }
+      if (appState.bivarYParam) {
+        elements.bivarYSelect.value = appState.bivarYParam;
+      }
+      updateBivarLoadAvailability();
+      syncPairwiseSelectionFromBivar();
+    }
+
+    function renderLinearProbeArtifacts() {
+      const artifacts = appState.analysis && appState.analysis.artifacts ? appState.analysis.artifacts : {};
+      const rows = Array.isArray(artifacts.linear_probe_rows) ? artifacts.linear_probe_rows : [];
+      const plotUrls = artifacts.linear_probe_plot_urls && typeof artifacts.linear_probe_plot_urls === 'object'
+        ? artifacts.linear_probe_plot_urls
+        : {};
+
+      if (!rows.length) {
+        elements.linearProbeMeta.textContent = 'No linear probe artifact table found in the analysis report.';
+        elements.linearProbeTable.innerHTML = '<div class="placeholder" style="padding: 12px;">Run analysis to generate linear probe R²/RMSE rows.</div>';
+      } else {
+        elements.linearProbeMeta.textContent = `${rows.length} probe rows loaded`;
+        const sortedRows = [...rows].sort((a, b) => {
+          const ka = `${a.model || ''}|${a.layer || ''}|${a.parameter || ''}`;
+          const kb = `${b.model || ''}|${b.layer || ''}|${b.parameter || ''}`;
+          return ka.localeCompare(kb);
+        });
+        let tableHtml = '<table><thead><tr><th>Model</th><th>Layer</th><th>Target</th><th>CV R²</th><th>CV RMSE</th><th>Baseline R²</th><th>Baseline RMSE</th><th>ΔR²</th><th>ΔRMSE</th></tr></thead><tbody>';
+        for (const row of sortedRows) {
+          const cvR2Raw = Number.isFinite(row.cv_r2_mean) ? row.cv_r2_mean : row.r2;
+          const cvRmseRaw = Number.isFinite(row.cv_rmse_mean) ? row.cv_rmse_mean : row.rmse;
+          const baseR2Raw = Number.isFinite(row.baseline_r2_mean) ? row.baseline_r2_mean : row.baseline_r2;
+          const baseRmseRaw = Number.isFinite(row.baseline_rmse_mean) ? row.baseline_rmse_mean : row.baseline_rmse;
+          const dR2Raw = Number.isFinite(row.delta_r2_vs_baseline)
+            ? row.delta_r2_vs_baseline
+            : (Number.isFinite(cvR2Raw) && Number.isFinite(baseR2Raw) ? (cvR2Raw - baseR2Raw) : null);
+          const dRmseRaw = Number.isFinite(row.delta_rmse_vs_baseline)
+            ? row.delta_rmse_vs_baseline
+            : (Number.isFinite(cvRmseRaw) && Number.isFinite(baseRmseRaw) ? (cvRmseRaw - baseRmseRaw) : null);
+
+          const cvR2 = Number.isFinite(cvR2Raw) ? Number(cvR2Raw).toFixed(4) : 'n/a';
+          const cvRmse = Number.isFinite(cvRmseRaw) ? Number(cvRmseRaw).toFixed(4) : 'n/a';
+          const baseR2 = Number.isFinite(baseR2Raw) ? Number(baseR2Raw).toFixed(4) : 'n/a';
+          const baseRmse = Number.isFinite(baseRmseRaw) ? Number(baseRmseRaw).toFixed(4) : 'n/a';
+          const dR2 = Number.isFinite(dR2Raw) ? Number(dR2Raw).toFixed(4) : 'n/a';
+          const dRmse = Number.isFinite(dRmseRaw) ? Number(dRmseRaw).toFixed(4) : 'n/a';
+          tableHtml += `<tr><td>${escapeHtml(row.model || '')}</td><td>${escapeHtml(row.layer || '')}</td><td>${escapeHtml(row.parameter || '')}</td><td>${cvR2}</td><td>${cvRmse}</td><td>${baseR2}</td><td>${baseRmse}</td><td>${dR2}</td><td>${dRmse}</td></tr>`;
+        }
+        tableHtml += '</tbody></table>';
+        elements.linearProbeTable.innerHTML = tableHtml;
+      }
+
+      const plots = Object.entries(plotUrls);
+      if (!plots.length) {
+        elements.linearProbePlots.innerHTML = '<div class="placeholder" style="padding: 12px;">No linear probe plot images were indexed.</div>';
+        return;
+      }
+      let plotsHtml = '';
+      for (const [plotName, plotUrl] of plots) {
+        plotsHtml += `<div><div class="panel-note" style="margin-bottom: 6px;">${escapeHtml(plotName)}</div><img src="${escapeHtml(plotUrl)}" alt="${escapeHtml(plotName)}" /></div>`;
+      }
+      elements.linearProbePlots.innerHTML = plotsHtml;
+
+      const embeddings = appState.analysis && appState.analysis.embeddings && typeof appState.analysis.embeddings === 'object'
+        ? appState.analysis.embeddings
+        : {};
+      const embeddingEntries = [];
+      for (const [modelKey, layerMap] of Object.entries(embeddings)) {
+        if (!layerMap || typeof layerMap !== 'object') continue;
+        for (const [layerKey, payload] of Object.entries(layerMap)) {
+          if (!payload || typeof payload !== 'object') continue;
+          embeddingEntries.push({ modelKey, layerKey, payload });
+        }
+      }
+
+      if (!embeddingEntries.length) {
+        elements.embeddingSidecarList.innerHTML = '<div class="placeholder" style="padding: 12px;">No embedding sidecars were indexed.</div>';
+        return;
+      }
+
+      let sidecarHtml = '<div class="panel-note" style="margin-bottom: 6px;">Raw embedding sidecars</div>';
+      sidecarHtml += '<div style="display:grid; gap:10px;">';
+      for (const entry of embeddingEntries) {
+        const payload = entry.payload;
+        const npyUrl = payload.embedding_url || '#';
+        const jsonlUrl = payload.embedding_jsonl_url || '#';
+        const imageCount = Array.isArray(payload.image_paths) ? payload.image_paths.length : Number(payload.record_count || 0);
+        sidecarHtml += `
+          <div style="padding: 10px 12px; border: 1px solid rgba(22, 32, 24, 0.08); border-radius: 14px; background: rgba(255,255,255,0.78);">
+            <div style="font-weight: 800; margin-bottom: 4px;">${escapeHtml(entry.modelKey)} / ${escapeHtml(entry.layerKey)}</div>
+            <div class="panel-note" style="margin-bottom: 6px;">${imageCount} rows • ${escapeHtml(String(payload.embedding_dim ?? '?'))}-D embeddings</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <a href="${escapeHtml(npyUrl)}" target="_blank" rel="noreferrer">npy</a>
+              <a href="${escapeHtml(jsonlUrl)}" target="_blank" rel="noreferrer">jsonl</a>
+            </div>
+          </div>`;
+      }
+      sidecarHtml += '</div>';
+      elements.embeddingSidecarList.innerHTML = sidecarHtml;
+    }
+
+    function refreshPairwiseInteractionOptions() {
+      const blob = appState.analysis && appState.analysis.interaction_effect ? appState.analysis.interaction_effect : {};
+      const modelOptions = Object.keys(blob);
+      elements.pairwiseModelSelect.innerHTML = '';
+      for (const modelKey of modelOptions) {
+        const opt = document.createElement('option');
+        opt.value = modelKey;
+        opt.textContent = modelKey;
+        elements.pairwiseModelSelect.appendChild(opt);
+      }
+
+      if (!appState.selectedInteractionModel || !modelOptions.includes(appState.selectedInteractionModel)) {
+        appState.selectedInteractionModel = modelOptions.length ? modelOptions[0] : null;
+      }
+      if (appState.selectedInteractionModel) {
+        elements.pairwiseModelSelect.value = appState.selectedInteractionModel;
+      }
+
+      const layerBlob = appState.selectedInteractionModel ? (blob[appState.selectedInteractionModel] || {}) : {};
+      const layerOptions = Object.keys(layerBlob);
+      elements.pairwiseLayerSelect.innerHTML = '';
+      for (const layerKey of layerOptions) {
+        const opt = document.createElement('option');
+        opt.value = layerKey;
+        opt.textContent = layerKey;
+        elements.pairwiseLayerSelect.appendChild(opt);
+      }
+      if (!appState.selectedInteractionLayer || !layerOptions.includes(appState.selectedInteractionLayer)) {
+        appState.selectedInteractionLayer = layerOptions.length ? layerOptions[0] : null;
+      }
+      if (appState.selectedInteractionLayer) {
+        elements.pairwiseLayerSelect.value = appState.selectedInteractionLayer;
+      }
+
+      const rows = getCurrentPairwiseRows();
+      elements.pairwisePairSelect.innerHTML = '';
+      for (const row of rows) {
+        const params = Array.isArray(row.payload.parameters) ? row.payload.parameters : row.pairKey.split('__').map(x => x.replace(/_/g, ' '));
+        const option = document.createElement('option');
+        option.value = row.pairKey;
+        option.textContent = `${params[0] || 'X'} × ${params[1] || 'Y'}`;
+        elements.pairwisePairSelect.appendChild(option);
+      }
+
+      if (!appState.selectedPairKey || !rows.some(row => row.pairKey === appState.selectedPairKey)) {
+        appState.selectedPairKey = rows.length ? rows[0].pairKey : null;
+      }
+      if (appState.selectedPairKey) {
+        elements.pairwisePairSelect.value = appState.selectedPairKey;
+      }
+
+      elements.pairwiseMeta.textContent = modelOptions.length && appState.selectedInteractionLayer
+        ? `${appState.selectedInteractionModel} / ${appState.selectedInteractionLayer} • ${rows.length} pairs`
+        : 'No pairwise interaction data found.';
+    }
+
+    function _pairStatsFromGrid(grid) {
+      let minValue = Number.POSITIVE_INFINITY;
+      let maxValue = Number.NEGATIVE_INFINITY;
+      let sumValue = 0;
+      let count = 0;
+      for (const row of grid) {
+        if (!Array.isArray(row)) continue;
+        for (const value of row) {
+          const numeric = Number(value);
+          if (!Number.isFinite(numeric)) continue;
+          minValue = Math.min(minValue, numeric);
+          maxValue = Math.max(maxValue, numeric);
+          sumValue += numeric;
+          count += 1;
+        }
+      }
+      if (count === 0) {
+        return { mean: null, spread: null };
+      }
+      return {
+        mean: sumValue / count,
+        spread: maxValue - minValue,
+      };
+    }
+
+    function _formatPairAxisValue(value) {
+      const numeric = Number(value);
+      if (Number.isFinite(numeric)) {
+        return numeric.toFixed(3);
+      }
+      return String(value ?? '');
+    }
+
+    function getCurrentPairwiseRows() {
+      const blob = appState.analysis && appState.analysis.interaction_effect ? appState.analysis.interaction_effect : {};
+      const modelKey = appState.selectedInteractionModel;
+      const layerKey = appState.selectedInteractionLayer;
+      const sourceBlob = modelKey && layerKey && blob[modelKey] ? blob[modelKey][layerKey] : null;
+      const pairs = sourceBlob && sourceBlob.pairs ? sourceBlob.pairs : {};
+      const pairEntries = Object.entries(pairs);
+
+      return pairEntries.map(([pairKey, payload]) => {
+        const stats = _pairStatsFromGrid(payload.grid || []);
+        return {
+          pairKey,
+          payload,
+          mean: stats.mean,
+          spread: stats.spread,
+          samples: payload.num_samples || 0,
+        };
+      }).sort((a, b) => {
+        const left = Number.isFinite(a.spread) ? a.spread : -1;
+        const right = Number.isFinite(b.spread) ? b.spread : -1;
+        return right - left;
+      });
+    }
+
+    function findPairwiseRowForSelection(xParam, yParam) {
+      const rows = getCurrentPairwiseRows();
+      if (!xParam || !yParam) {
+        return rows[0] || null;
+      }
+      const normalized = new Set([xParam, yParam]);
+      return rows.find((row) => {
+        const params = Array.isArray(row.payload.parameters) ? row.payload.parameters : [];
+        return params.length >= 2 && normalized.has(params[0]) && normalized.has(params[1]);
+      }) || rows[0] || null;
+    }
+
+    function syncPairwiseSelectionFromBivar() {
+      const selectedRow = findPairwiseRowForSelection(appState.bivarXParam, appState.bivarYParam);
+      if (!selectedRow) {
+        return;
+      }
+      if (selectedRow.pairKey !== appState.selectedPairKey) {
+        appState.selectedPairKey = selectedRow.pairKey;
+        if (elements.pairwisePairSelect) {
+          elements.pairwisePairSelect.value = selectedRow.pairKey;
+        }
+      }
+      elements.pairwiseMeta.textContent = `${appState.selectedInteractionModel || '-'} / ${appState.selectedInteractionLayer || '-'} • ${getCurrentPairwiseRows().length} pairs`;
+    }
+
+    function getSelectedPairRow() {
+      const rows = getCurrentPairwiseRows();
+      return rows.find(row => row.pairKey === appState.selectedPairKey) || rows[0] || null;
+    }
+
+    function renderBivariateGrid(data) {
+      const xValues = Array.isArray(data.x_values) ? data.x_values : [];
+      const yValues = Array.isArray(data.y_values) ? data.y_values : [];
+      const rows = Array.isArray(data.rows) ? data.rows : [];
+      const xLabel = data.x_param || 'X';
+      const yLabel = data.y_param || 'Y';
+
+      const selectedPair = getSelectedPairRow();
+      const pairPayload = selectedPair && selectedPair.payload ? selectedPair.payload : null;
+      const pairX = pairPayload && Array.isArray(pairPayload.x_values) ? pairPayload.x_values : [];
+      const pairY = pairPayload && Array.isArray(pairPayload.y_values) ? pairPayload.y_values : [];
+      const pairGrid = pairPayload && Array.isArray(pairPayload.grid) ? pairPayload.grid : [];
+
+      const pairValues = [];
+      for (const prow of pairGrid) {
+        if (!Array.isArray(prow)) continue;
+        for (const value of prow) {
+          const n = Number(value);
+          if (Number.isFinite(n)) pairValues.push(n);
+        }
+      }
+      const pairMin = pairValues.length ? Math.min(...pairValues) : 0;
+      const pairMax = pairValues.length ? Math.max(...pairValues) : 1;
+      const pairSpan = Math.max(pairMax - pairMin, 1e-9);
+
+      const dynamicValues = [];
+      for (const row of rows) {
+        const cells = Array.isArray(row && row.cells) ? row.cells : [];
+        for (const cell of cells) {
+          if (!cell) continue;
+          const value = Number(cell.embedding_distance_dynamic);
+          if (Number.isFinite(value)) {
+            dynamicValues.push(value);
+          }
+        }
+      }
+      const dynamicMin = dynamicValues.length ? Math.min(...dynamicValues) : 0;
+      const dynamicMax = dynamicValues.length ? Math.max(...dynamicValues) : 1;
+      const dynamicSpan = Math.max(dynamicMax - dynamicMin, 1e-9);
+
+      function _pairDistanceForCell(xValue, yValue) {
+        if (!pairPayload || !pairX.length || !pairY.length || !pairGrid.length) return null;
+        const xIndex = pairX.findIndex(v => Math.abs(Number(v) - Number(xValue)) <= 1e-6);
+        const yIndex = pairY.findIndex(v => Math.abs(Number(v) - Number(yValue)) <= 1e-6);
+        if (xIndex < 0 || yIndex < 0) return null;
+        const prow = Array.isArray(pairGrid[yIndex]) ? pairGrid[yIndex] : [];
+        const value = Number(prow[xIndex]);
+        return Number.isFinite(value) ? value : null;
+      }
+
+      function _distanceTextColor(distance, useDynamicScale) {
+        const minValue = useDynamicScale ? dynamicMin : pairMin;
+        const spanValue = useDynamicScale ? dynamicSpan : pairSpan;
+        const normalized = Math.max(0, Math.min(1, (distance - minValue) / spanValue));
+        const hue = 140 - normalized * 140;
+        return `hsl(${hue.toFixed(0)} 78% 64%)`;
+      }
+
+      const baselineName = data && data.dynamic_baseline && data.dynamic_baseline.name
+        ? String(data.dynamic_baseline.name)
+        : null;
+      const baselineId = data && data.dynamic_baseline && data.dynamic_baseline.id
+        ? String(data.dynamic_baseline.id)
+        : null;
+      const baselineSource = data && data.dynamic_baseline_source
+        ? String(data.dynamic_baseline_source)
+        : 'median';
+      elements.bivarMeta.textContent = baselineName
+        ? `X: ${xLabel} (${xValues.length}) • Y: ${yLabel} (${yValues.length}) • baseline(${baselineSource}): ${baselineName}`
+        : `X: ${xLabel} (${xValues.length}) • Y: ${yLabel} (${yValues.length})`;
+      if (!xValues.length || !yValues.length || !rows.length) {
+        elements.bivarGrid.innerHTML = '<div class="placeholder" style="padding: 18px;">No matching grid cells found for current constraints.</div>';
+        return;
+      }
+
+      const grid = document.createElement('div');
+      grid.className = 'bivar-grid-shell';
+      grid.style.setProperty('--bivar-cols', String(xValues.length));
+
+      const head = document.createElement('div');
+      head.className = 'bivar-grid-head';
+
+      const spacer = document.createElement('div');
+      spacer.className = 'bivar-grid-head-label';
+      spacer.innerHTML = `Y: ${escapeHtml(yLabel)}<br><span style="font-weight: 600; opacity: 0.8;">row values</span>`;
+      head.appendChild(spacer);
+
+      const xAxisTitle = document.createElement('div');
+      xAxisTitle.className = 'bivar-grid-head-label';
+      xAxisTitle.style.gridColumn = '2 / -1';
+      xAxisTitle.textContent = `X: ${xLabel}`;
+      head.appendChild(xAxisTitle);
+
+      const headerSpacer = document.createElement('div');
+      headerSpacer.className = 'bivar-grid-head-spacer';
+      headerSpacer.style.gridColumn = '1 / 2';
+      head.appendChild(headerSpacer);
+
+      for (const x of xValues) {
+        const label = document.createElement('div');
+        label.className = 'bivar-grid-head-label';
+        label.textContent = Number(x).toFixed(3);
+        head.appendChild(label);
+      }
+
+      grid.appendChild(head);
+
+      for (const row of rows) {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'bivar-grid-row';
+
+        const rowLabel = document.createElement('div');
+        rowLabel.className = 'bivar-row-label';
+        rowLabel.innerHTML = `<span style="opacity: 0.6; font-size: 0.7rem;">${escapeHtml(yLabel)}</span><br>${escapeHtml(Number(row.y).toFixed(3))}`;
+        rowEl.appendChild(rowLabel);
+
+        for (let colIndex = 0; colIndex < row.cells.length; colIndex += 1) {
+          const cell = row.cells[colIndex];
+          const xValue = xValues[colIndex];
+          const cellEl = document.createElement('div');
+          cellEl.className = 'bivar-cell';
+          if (cell && cell.image_url) {
+            const image = document.createElement('img');
+            image.className = 'bivar-cell-image';
+            image.dataset.recordId = cell.record_id || '';
+            image.src = optimizedImageUrl(cell.image_url, { w: 128, fmt: 'webp', q: 56 });
+            image.alt = cell.name || 'cell';
+            image.title = cell.name || '';
+            image.loading = 'lazy';
+            image.decoding = 'async';
+            image.addEventListener('click', () => {
+              const recordId = image.dataset.recordId;
+              if (recordId) {
+                appState.bivarReferenceRecordId = recordId;
+                loadRecord(recordId);
+                loadBivariateGrid();
+              }
+            });
+            if (baselineId && String(cell.record_id || '') === baselineId) {
+              image.style.outline = '4px solid rgba(58, 170, 105, 0.95)';
+              image.style.outlineOffset = '-3px';
+              image.title = `${cell.name || ''} (distance baseline)`;
+            }
+            cellEl.appendChild(image);
+
+            // Attach data for hover card
+            cellEl._imageUrl = cell.image_url;
+            cellEl._analysisMaps = cell.analysis_maps || {};
+            cellEl._recordName = cell.name || '';
+            cellEl._recordId = cell.record_id || '';
+
+            const dynamicDistance = Number(cell.embedding_distance_dynamic);
+            const pairDistance = _pairDistanceForCell(xValue, row.y);
+            const chosenDistance = Number.isFinite(dynamicDistance) ? dynamicDistance : pairDistance;
+            const isDynamicDistance = Number.isFinite(dynamicDistance);
+            if (Number.isFinite(chosenDistance)) {
+              const distanceLabel = document.createElement('div');
+              distanceLabel.className = 'bivar-cell-distance';
+              distanceLabel.style.color = _distanceTextColor(chosenDistance, isDynamicDistance);
+              distanceLabel.textContent = chosenDistance.toFixed(4);
+              cellEl.appendChild(distanceLabel);
+            }
+          } else {
+            const empty = document.createElement('div');
+            empty.className = 'bivar-cell-empty';
+            empty.textContent = 'no match';
+            cellEl.appendChild(empty);
+          }
+          rowEl.appendChild(cellEl);
+        }
+
+        grid.appendChild(rowEl);
+      }
+
+      elements.bivarGrid.innerHTML = '';
+      elements.bivarGrid.appendChild(grid);
+      syncPairwiseSelectionFromBivar();
+
+      // Wire hover preview card to cells via event delegation
+      grid.addEventListener('mousemove', (e) => {
+        const cellEl = e.target.closest('.bivar-cell');
+        if (!cellEl || !cellEl._imageUrl) return;
+        const distLabel = cellEl.querySelector('.bivar-cell-distance');
+        const distText = distLabel ? distLabel.textContent : '';
+        if (window._hoverPreview) {
+          window._hoverPreview.showCard(cellEl, cellEl._recordName, distText, e.clientX, e.clientY);
+        }
+      });
+      grid.addEventListener('mouseleave', () => {
+        if (window._hoverPreview) window._hoverPreview.hideCard();
+      });
+    }
+
+    async function loadBivariateGrid() {
+      if (!updateBivarLoadAvailability()) {
+        return;
+      }
+      if (!appState.bivarXParam || !appState.bivarYParam) {
+        return;
+      }
+      if (appState.bivarXParam === appState.bivarYParam) {
+        elements.bivarMeta.textContent = 'X and Y parameters must be different.';
+        return;
+      }
+
+      try {
+        const payload = {
+          ...currentValuesPayload(),
+          x_param: appState.bivarXParam,
+          y_param: appState.bivarYParam,
+          interaction_model: appState.selectedInteractionModel,
+          interaction_layer: appState.selectedInteractionLayer,
+          baseline_record_id: appState.bivarReferenceRecordId,
+        };
+        const response = await fetch('/api/bivariate-grid', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || 'Failed to load bivariate grid.');
+        }
+        renderBivariateGrid(data);
+      } catch (error) {
+        elements.bivarGrid.innerHTML = `<div class="placeholder" style="padding: 18px;">${escapeHtml(error.message || String(error))}</div>`;
+      } finally {
+        updateBivarLoadAvailability();
+      }
+    }
+
+    function renderPreviewByMode() {
+      updatePreviewModeButtons();
+      if (!appState.previewBaseUrl) {
+        clearPreview('Load a cached sample or render a new one to see the image here.');
+        return;
+      }
+
+      if (appState.previewMode === 'original') {
+        setPreviewSingleImage(appState.previewBaseUrl, appState.previewBaseAlt || 'Preview image');
+        appState.currentPreviewUrl = appState.previewBaseUrl;
+        return;
+      }
+
+      const mapUrl = analysisMapFor(appState.previewMode, appState.selectedSaliencyParam);
+      if (!mapUrl) {
+        clearPreview(`No ${appState.previewMode.toUpperCase()} saliency map for ${appState.selectedSaliencyParam || 'selected parameter'}.`);
+        return;
+      }
+
+      setPreviewSingleImage(mapUrl, `${appState.previewMode} saliency ${appState.selectedSaliencyParam || ''}`);
+      appState.currentPreviewUrl = mapUrl;
+    }
+
+    function setPreviewImage(url, altText) {
+      appState.previewBaseUrl = url;
+      appState.previewBaseAlt = altText || 'Preview image';
+      renderPreviewByMode();
+    }
+
+    function clearPreview(message) {
+      elements.previewFrame.innerHTML = `<div class="placeholder">${message}</div>`;
+      appState.previewBaseUrl = null;
+      appState.previewBaseAlt = null;
+      appState.currentPreviewUrl = null;
+    }
+
+    function setActiveRecord(recordId) {
+      appState.activeRecordId = recordId;
+      document.querySelectorAll('[data-record-id]').forEach(card => {
+        card.classList.toggle('active', card.dataset.recordId === recordId);
+      });
+    }
+
+    function showRenderOverlay(message) {
+      elements.renderOverlay.classList.add('visible');
+      elements.renderOverlay.setAttribute('aria-hidden', 'false');
+      elements.renderStatus.textContent = message || 'Starting render...';
+      elements.renderPercent.textContent = '0%';
+      elements.renderProgressBar.style.width = '0%';
+      elements.renderLog.textContent = 'Waiting for Helios output...';
+    }
+
+    function updateRenderOverlay(job) {
+      const percent = typeof job.percent === 'number' && Number.isFinite(job.percent) ? job.percent : 0;
+      elements.renderPercent.textContent = `${Math.round(percent)}%`;
+      elements.renderProgressBar.style.width = `${Math.max(0, Math.min(100, percent))}%`;
+      elements.renderStatus.textContent = job.message || 'Rendering...';
+      if (Array.isArray(job.logs) && job.logs.length) {
+        elements.renderLog.textContent = job.logs.slice(-30).join('\\n');
+      }
+    }
+
+    function hideRenderOverlay() {
+      elements.renderOverlay.classList.remove('visible');
+      elements.renderOverlay.setAttribute('aria-hidden', 'true');
+    }
+
+    async function pollRenderJob(jobId) {
+      while (true) {
+        const response = await fetch(`/api/render/${encodeURIComponent(jobId)}`);
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || 'Render job lookup failed');
+        }
+
+        updateRenderOverlay(data);
+
+        if (data.status === 'completed') {
+          hideRenderOverlay();
+          if (data.image_url) {
+            setPreviewImage(data.image_url, data.record ? data.record.name : 'Rendered preview');
+          }
+          await loadCache();
+          if (data.record_id) {
+            setActiveRecord(data.record_id);
+          }
+          setStatus({
+            mode: 'rendered',
+            best_record: data.record || null,
+            message: data.message || 'Helios render completed.',
+            render_path: data.image_path,
+          });
+          renderTopInfo({ best_record: data.record || null, message: data.message || 'Helios render completed.' });
+          return;
+        }
+
+        if (data.status === 'failed') {
+          hideRenderOverlay();
+          throw new Error(data.message || 'Helios render failed');
+        }
+
+        await new Promise(resolve => setTimeout(resolve, 750));
+      }
+    }
+
+    function buildParamCard(spec) {
+      const card = document.createElement('div');
+      card.className = 'param-card';
+      card.dataset.paramName = spec.name;
+
+      const top = document.createElement('div');
+      top.className = 'param-top';
+
+      const name = document.createElement('div');
+      name.className = 'param-name';
+      name.textContent = spec.name;
+
+      const value = document.createElement('div');
+      value.className = 'param-value';
+      value.dataset.valueFor = spec.name;
+      value.textContent = formatValue(spec.default, spec.precision);
+
+      top.appendChild(name);
+      top.appendChild(value);
+
+      const help = document.createElement('div');
+      help.className = 'param-help';
+      help.textContent = `${spec.min} to ${spec.max} • step ${spec.step}`;
+
+      const lockRow = document.createElement('label');
+      lockRow.className = 'lock-row';
+
+      const lockToggle = document.createElement('input');
+      lockToggle.type = 'checkbox';
+      lockToggle.dataset.lockFor = spec.name;
+
+      const lockText = document.createElement('span');
+      lockText.textContent = 'Fix to median';
+
+      const removeButton = document.createElement('button');
+      removeButton.type = 'button';
+      removeButton.className = 'ghost';
+      removeButton.textContent = 'Remove';
+      removeButton.style.padding = '8px 12px';
+      removeButton.style.fontSize = '0.78rem';
+      removeButton.addEventListener('click', () => removeActiveParameter(spec.name));
+
+      lockRow.appendChild(lockToggle);
+      lockRow.appendChild(lockText);
+      lockRow.appendChild(removeButton);
+
+      const row = document.createElement('div');
+      row.className = 'range-row';
+
+      const sliderWrap = document.createElement('div');
+      sliderWrap.className = 'slider-wrap';
+
+      const tickStrip = document.createElement('div');
+      tickStrip.className = 'tick-strip';
+      tickStrip.dataset.tickFor = spec.name;
+
+      const tickList = document.createElement('datalist');
+      tickList.id = `ticks-${toDomId(spec.name)}`;
+
+      const slider = document.createElement('input');
+      slider.type = 'range';
+      slider.min = spec.min;
+      slider.max = spec.max;
+      slider.step = 'any';
+      slider.value = spec.default;
+      slider.dataset.paramName = spec.name;
+      slider.setAttribute('list', tickList.id);
+
+      const numeric = document.createElement('input');
+      numeric.type = 'number';
+      numeric.min = spec.min;
+      numeric.max = spec.max;
+      numeric.step = spec.step;
+      numeric.value = spec.default;
+      numeric.dataset.paramName = spec.name;
+
+      slider.addEventListener('input', () => {
+        const snappedValue = snapToCachedTick(spec.name, slider.value);
+        slider.value = snappedValue;
+        if (numeric) {
+          numeric.value = snappedValue;
+        }
+        setParamValue(spec, snappedValue, 'slider');
+      });
+
+      slider.addEventListener('keydown', event => {
+        if (appState.fixed[spec.name]) {
+          return;
+        }
+
+        let direction = 0;
+        let jump = 1;
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
+          direction = -1;
+        } else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
+          direction = 1;
+        } else if (event.key === 'PageDown') {
+          direction = -1;
+          jump = 5;
+        } else if (event.key === 'PageUp') {
+          direction = 1;
+          jump = 5;
+        } else if (event.key === 'Home') {
+          event.preventDefault();
+          const nextValue = getTicksForParam(spec.name).length ? getTicksForParam(spec.name)[0] : spec.min;
+          slider.value = nextValue;
+          if (numeric) {
+            numeric.value = nextValue;
+          }
+          setParamValue(spec, nextValue, 'slider');
+          return;
+        } else if (event.key === 'End') {
+          event.preventDefault();
+          const ticks = getTicksForParam(spec.name);
+          const nextValue = ticks.length ? ticks[ticks.length - 1] : spec.max;
+          slider.value = nextValue;
+          if (numeric) {
+            numeric.value = nextValue;
+          }
+          setParamValue(spec, nextValue, 'slider');
+          return;
+        } else {
+          return;
+        }
+
+        event.preventDefault();
+        const nextValue = getAdjacentCachedTick(spec.name, slider.value, direction, jump);
+        slider.value = nextValue;
+        if (numeric) {
+          numeric.value = nextValue;
+        }
+        setParamValue(spec, nextValue, 'slider');
+      });
+
+      numeric.addEventListener('input', () => {
+        setParamValue(spec, numeric.value, 'number');
+      });
+
+      lockToggle.addEventListener('change', () => {
+        setParamFixed(spec, lockToggle.checked);
+        if (lockToggle.checked) {
+          slider.value = spec.default;
+          numeric.value = spec.default;
+        } else {
+          slider.value = snapToCachedTick(spec.name, appState.values[spec.name]);
+          numeric.value = appState.values[spec.name];
+        }
+      });
+
+      sliderWrap.appendChild(slider);
+      sliderWrap.appendChild(tickStrip);
+      sliderWrap.appendChild(tickList);
+      card.appendChild(lockRow);
+      row.appendChild(sliderWrap);
+      row.appendChild(numeric);
+      card.appendChild(top);
+      card.appendChild(help);
+      card.appendChild(row);
+
+      return card;
+    }
+
+    function buildCandidateCard(spec) {
+      const card = document.createElement('div');
+      card.className = 'candidate-card';
+      card.dataset.paramName = spec.name;
+
+      const name = document.createElement('span');
+      name.textContent = spec.name;
+
+      const hint = document.createElement('span');
+      hint.className = 'hint';
+      hint.textContent = 'click to enable';
+
+      card.appendChild(name);
+      card.appendChild(hint);
+      return card;
+    }
+
+    function renderParameterPanels() {
+      elements.paramList.innerHTML = '';
+      elements.candidateList.innerHTML = '';
+
+      const activeSpecs = getActiveSpecs();
+      const inactiveSpecs = getInactiveSpecs();
+
+      for (const spec of inactiveSpecs) {
+        const candidateCard = buildCandidateCard(spec);
+        candidateCard.addEventListener('click', () => addActiveParameter(spec.name));
+        elements.candidateList.appendChild(candidateCard);
+      }
+
+      if (!inactiveSpecs.length) {
+        const empty = document.createElement('div');
+        empty.className = 'placeholder';
+        empty.style.padding = '16px 0';
+        empty.textContent = 'All parameters are currently enabled.';
+        elements.candidateList.appendChild(empty);
+      }
+
+      if (!activeSpecs.length) {
+        const empty = document.createElement('div');
+        empty.className = 'placeholder';
+        empty.style.padding = '16px 0';
+        empty.textContent = 'Click a candidate above to enable it.';
+        elements.paramList.appendChild(empty);
+      }
+
+      for (const spec of activeSpecs) {
+        elements.paramList.appendChild(buildParamCard(spec));
+      }
+    }
+
+    function buildCachedTicks() {
+      const ticksByParam = {};
+      for (const spec of appState.allSpecs) {
+        ticksByParam[spec.name] = [];
+      }
+
+      for (const record of appState.cacheRecords) {
+        for (const spec of appState.allSpecs) {
+          const value = record.values ? record.values[spec.name] : null;
+          if (typeof value === 'number' && Number.isFinite(value)) {
+            ticksByParam[spec.name].push(value);
+          }
+        }
+      }
+
+      for (const spec of appState.allSpecs) {
+        const uniqueValues = [...new Set((ticksByParam[spec.name] || []).map(v => Number(v).toFixed(spec.precision)))]
+          .map(v => Number(v))
+          .sort((a, b) => a - b);
+
+        appState.cachedTicksByParam[spec.name] = uniqueValues;
+      }
+
+      refreshAllowedTicks(appState.values);
+      updateRenderButtonAttention(appState.values);
+    }
+
+    function buildCacheIndex(records) {
+      const indexBySpecValue = {};
+      for (const spec of appState.allSpecs) {
+        indexBySpecValue[spec.name] = new Map();
+      }
+
+      for (const record of records) {
+        for (const spec of appState.allSpecs) {
+          const value = record.values ? record.values[spec.name] : undefined;
+          if (!Number.isFinite(Number(value))) {
+            continue;
+          }
+          const key = Number(value).toFixed(spec.precision);
+          const bucket = indexBySpecValue[spec.name].get(key) || new Set();
+          bucket.add(record.id);
+          indexBySpecValue[spec.name].set(key, bucket);
+        }
+      }
+
+      appState.cacheIndexBySpecValue = indexBySpecValue;
+    }
+
+    function scheduleCacheFilter() {
+      clearTimeout(appState.filterTimer);
+      appState.filterTimer = setTimeout(() => filterCacheGrid(appState.values), 24);
+    }
+
+    function filterCacheGrid(values) {
+      if (!appState.cacheRecords.length || !appState.cacheIndexBySpecValue) {
+        if (elements.cacheFilterSummary) {
+          elements.cacheFilterSummary.textContent = '0 / 0 visible';
+        }
+        return;
+      }
+
+      const records = appState.cacheRecords;
+      const allRecordIds = new Set(records.map(record => record.id));
+      const fixedSpecs = getFixedSpecs();
+      let visibleIds = new Set(allRecordIds);
+
+      for (const spec of fixedSpecs) {
+        const value = values[spec.name];
+        const key = Number(value).toFixed(spec.precision);
+        const bucket = appState.cacheIndexBySpecValue[spec.name]
+          ? appState.cacheIndexBySpecValue[spec.name].get(key)
+          : null;
+        if (!bucket) {
+          visibleIds = new Set();
+          break;
+        }
+        visibleIds = new Set([...visibleIds].filter(id => bucket.has(id)));
+        if (!visibleIds.size) {
+          break;
+        }
+      }
+
+      let visibleCount = 0;
+      for (const record of appState.cacheRecords) {
+        const card = appState.cacheCardById[record.id];
+        if (!card) {
+          continue;
+        }
+        const isVisible = visibleIds.has(record.id);
+        card.classList.toggle('hidden', !isVisible);
+        if (isVisible) {
+          visibleCount += 1;
+        }
+      }
+
+      if (elements.cacheFilterSummary) {
+        const suffix = fixedSpecs.length ? `fixed: ${fixedSpecs.map(spec => spec.name).join(', ')}` : 'no fixed parameters';
+        elements.cacheFilterSummary.textContent = `${visibleCount} / ${records.length} visible • ${suffix}`;
+      }
+
+      if (visibleCount === 0 && records.length) {
+        if (!elements.cacheGrid.querySelector('.cache-empty')) {
+          const empty = document.createElement('div');
+          empty.className = 'cache-empty';
+          empty.textContent = 'No records match the current parameter combination.';
+          elements.cacheGrid.appendChild(empty);
+        }
+      } else {
+        const empty = elements.cacheGrid.querySelector('.cache-empty');
+        if (empty) {
+          empty.remove();
+        }
+      }
+    }
+
+    function syncControls(values) {
+      appState.specs.forEach(spec => {
+        const slider = document.querySelector(`input[type="range"][data-param-name="${spec.name}"]`);
+        const numeric = document.querySelector(`input[type="number"][data-param-name="${spec.name}"]`);
+        const label = document.querySelector(`[data-value-for="${spec.name}"]`);
+        const toggle = document.querySelector(`input[type="checkbox"][data-lock-for="${spec.name}"]`);
+        const nextValue = values[spec.name];
+        if (slider && numeric) {
+          const locked = Boolean(appState.fixed[spec.name]);
+          slider.value = locked ? spec.default : snapToCachedTick(spec.name, nextValue);
+          numeric.value = locked ? spec.default : nextValue;
+          slider.disabled = locked;
+          numeric.disabled = locked;
+          if (toggle) {
+            toggle.checked = locked;
+          }
+        }
+        if (label) {
+          label.textContent = formatValue(Number(appState.fixed[spec.name] ? spec.default : nextValue), spec.precision);
+        }
+      });
+      appState.values = { ...values };
+      refreshAllowedTicks(appState.values);
+      updateRenderButtonAttention(appState.values);
+      scheduleCacheFilter();
+    }
+
+    function renderCacheGrid(records) {
+      elements.cacheGrid.innerHTML = '';
+      appState.cacheCardById = {};
+      if (!records.length) {
+        elements.cacheGrid.innerHTML = '<div class="placeholder">No outputs were found under OUTPUT_ROOT yet.</div>';
+        return;
+      }
+
+      for (const record of records) {
+        const card = document.createElement('div');
+        card.className = 'cache-card';
+        card.dataset.recordId = record.id;
+        card.addEventListener('click', () => loadRecord(record.id));
+
+        const thumb = document.createElement('div');
+        thumb.className = 'thumb';
+        const image = document.createElement('img');
+        image.src = optimizedImageUrl(record.image_url, { w: 224, fmt: 'webp', q: 58 });
+        image.alt = record.name;
+        image.loading = 'lazy';
+        image.decoding = 'async';
+        thumb.appendChild(image);
+
+        const title = document.createElement('div');
+        title.className = 'cache-title';
+        title.textContent = record.name;
+
+        const meta = document.createElement('div');
+        meta.className = 'cache-meta';
+        meta.textContent = record.summary;
+
+        card.appendChild(thumb);
+        card.appendChild(title);
+        card.appendChild(meta);
+        elements.cacheGrid.appendChild(card);
+        appState.cacheCardById[record.id] = card;
+      }
+
+      filterCacheGrid(appState.values);
+    }
+
+    function renderTopInfo(data) {
+      if (data.best_record) {
+        const summary = Object.entries(data.best_record.values)
+          .map(([name, value]) => `${name}: ${value}`)
+          .join(' • ');
+        elements.statusSummary.textContent = summary;
+      } else {
+        elements.statusSummary.textContent = data.message || '';
+      }
+    }
+
+    async function loadSpecs() {
+      let data = INITIAL_STATE;
+
+      try {
+        const response = await fetch('/api/specs', { cache: 'no-store' });
+        if (response.ok) {
+          data = await response.json();
+        }
+      } catch (error) {
+        if (!Array.isArray(data.parameter_specs) || !data.parameter_specs.length) {
+          throw error;
+        }
+      }
+
+      if (!Array.isArray(data.parameter_specs) || !data.parameter_specs.length) {
+        throw new Error('No parameter specs are available.');
+      }
+
+      appState.allSpecs = data.parameter_specs;
+      const savedState = loadUiState();
+      const savedFixed = isPlainObject(savedState.fixed) ? savedState.fixed : {};
+      const savedManualValues = isPlainObject(savedState.lastManualValues) ? savedState.lastManualValues : {};
+      const restoredActiveNames = Array.isArray(savedState.activeParamNames) && savedState.activeParamNames.length
+        ? savedState.activeParamNames.filter(name => data.parameter_specs.some(spec => spec.name === name))
+        : [];
+      appState.activeParamNames = restoredActiveNames.length ? restoredActiveNames : getDefaultActiveNames(data.parameter_specs);
+      appState.lastManualValues = savedManualValues;
+      appState.fixed = savedFixed;
+      appState.cachedTicksByParam = {};
+      appState.specs = getActiveSpecs();
+      appState.analysis = data.analysis || { qwen: {}, dino: {}, interaction_effect: {}, embeddings: {}, artifacts: {}, report_path: null };
+      elements.configSource.textContent = data.config_path;
+      elements.outputRoot.textContent = data.output_root;
+      elements.heliosExe.textContent = data.executable;
+      elements.cacheCount.textContent = String(data.cache_count);
+
+      for (const spec of appState.allSpecs) {
+        const isActive = appState.activeParamNames.includes(spec.name);
+        if (!(spec.name in appState.fixed)) {
+          appState.fixed[spec.name] = !isActive;
+        } else if (!isActive) {
+          appState.fixed[spec.name] = true;
+        }
+        if (!(spec.name in appState.lastManualValues)) {
+          appState.lastManualValues[spec.name] = spec.default;
+        }
+      }
+
+      const values = {};
+      for (const spec of appState.allSpecs) {
+        const savedValue = appState.lastManualValues[spec.name];
+        values[spec.name] = appState.fixed[spec.name]
+          ? spec.default
+          : (savedValue === undefined || savedValue === null ? spec.default : savedValue);
+      }
+
+      renderParameterPanels();
+      syncControls(values);
+      refreshSaliencyParamOptions();
+      refreshBivarParamOptions();
+      refreshPairwiseInteractionOptions();
+      renderLinearProbeArtifacts();
+      renderPreviewByMode();
+      saveUiState();
+    }
+
+    async function loadAnalysis() {
+      try {
+        const response = await fetch('/api/analysis', { cache: 'no-store' });
+        if (!response.ok) {
+          return;
+        }
+        const data = await response.json();
+        appState.analysis = data || { qwen: {}, dino: {}, interaction_effect: {}, embeddings: {}, artifacts: {}, report_path: null };
+      } catch (error) {
+        // keep existing analysis state
+      }
+      refreshSaliencyParamOptions();
+      refreshPairwiseInteractionOptions();
+      renderLinearProbeArtifacts();
+      renderPreviewByMode();
+    }
+
+    async function loadCache() {
+      let data = INITIAL_STATE;
+
+      try {
+        const response = await fetch('/api/cache', { cache: 'no-store' });
+        if (response.ok) {
+          data = await response.json();
+        }
+      } catch (error) {
+        if (!Array.isArray(data.records)) {
+          throw error;
+        }
+      }
+
+      if (!Array.isArray(data.records)) {
+        throw new Error('No cached records are available.');
+      }
+
+      appState.cacheRecords = data.records;
+      elements.cacheCount.textContent = String(data.records.length);
+      buildCachedTicks();
+      buildCacheIndex(data.records);
+      renderCacheGrid(data.records);
+      if (data.records.length) {
+        setActiveRecord(data.records[0].id);
+      }
+    }
+
+    function currentValuesPayload() {
+      const values = {};
+      for (const spec of appState.allSpecs) {
+        if (appState.activeParamNames.includes(spec.name)) {
+          values[spec.name] = appState.fixed[spec.name] ? spec.default : appState.values[spec.name];
+        }
+      }
+      return { values };
+    }
+
+    async function loadPreview(shouldForceCacheRefresh) {
+      const response = await fetch('/api/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...currentValuesPayload(), refresh_cache: Boolean(shouldForceCacheRefresh) }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        clearPreview(data.error || 'Preview failed.');
+        setStatus({ mode: 'error', message: data.error || 'Preview failed.' });
+        return;
+      }
+
+      if (data.image_url) {
+        setPreviewImage(data.image_url, data.best_record ? data.best_record.name : 'Cached preview');
+      } else {
+        clearPreview(data.message || 'No cached match found for the current values.');
+      }
+      if (data.best_record) {
+        setActiveRecord(data.best_record.id);
+      }
+      setStatus(data);
+      renderTopInfo(data);
+      updateRenderButtonAttention(appState.values);
+    }
+
+    async function loadRecord(recordId) {
+      const response = await fetch(`/api/cache/${encodeURIComponent(recordId)}`);
+      const data = await response.json();
+      if (!response.ok) {
+        return;
+      }
+      syncControls(data.values);
+      if (data.image_url) {
+        setPreviewImage(data.image_url, data.name);
+      }
+      setActiveRecord(data.id);
+      setStatus({
+        mode: 'cached',
+        best_record: data,
+        message: `Loaded cached sample ${data.name}.`,
+        render_path: data.image_path,
+      });
+      renderTopInfo({ best_record: data, message: `Loaded cached sample ${data.name}.` });
+      filterCacheGrid(appState.values);
+      debounceBivariateGrid();
+    }
+
+    async function renderHelios() {
+      elements.renderBtn.disabled = true;
+      elements.renderBtn.textContent = 'Rendering...';
+      try {
+        showRenderOverlay('Submitting render job to Helios...');
+        const response = await fetch('/api/render', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(currentValuesPayload()),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || 'Render failed');
+        }
+        if (!data.job_id) {
+          throw new Error('Render job did not start');
+        }
+        appState.renderJobId = data.job_id;
+        updateRenderOverlay(data);
+        await pollRenderJob(data.job_id);
+      } catch (error) {
+        clearPreview(error.message);
+        hideRenderOverlay();
+        setStatus({ mode: 'error', message: error.message });
+      } finally {
+        elements.renderBtn.disabled = false;
+        updateRenderButtonAttention(appState.values);
+      }
+    }
+
+    async function resetControls() {
+      const resetValues = {};
+      for (const spec of appState.allSpecs) {
+        resetValues[spec.name] = spec.default;
+        appState.fixed[spec.name] = true;
+      }
+      syncControls(resetValues);
+      saveUiState();
+      try {
+        await loadPreview(false);
+      } catch (error) {
+        clearPreview('Failed to load median preview after reset.');
+        setStatus({ mode: 'error', message: error.message || 'Reset preview failed.' });
+      }
+      filterCacheGrid(appState.values);
+    }
+
+    async function refreshCache() {
+      elements.refreshBtn.disabled = true;
+      elements.refreshBtn.textContent = 'Refreshing...';
+      try {
+        await loadPreview(true);
+        await loadCache();
+      } finally {
+        elements.refreshBtn.disabled = false;
+        elements.refreshBtn.textContent = 'Refresh cache index';
+      }
+      await loadAnalysis();
+    }
+
+    elements.previewBtn.addEventListener('click', () => loadPreview(false));
+    elements.renderBtn.addEventListener('click', renderHelios);
+    elements.resetBtn.addEventListener('click', resetControls);
+    elements.refreshBtn.addEventListener('click', refreshCache);
+
+    elements.toggleOverlayBtn.addEventListener('click', () => {
+      setOverlayVisible(!appState.overlayVisible);
+    });
+    elements.toggleCacheBtn.addEventListener('click', () => {
+      const nextCollapsed = !appState.collapsedSections.cache;
+      setSectionCollapsed('cache', nextCollapsed);
+    });
+    elements.viewOriginalBtn.addEventListener('click', () => {
+      appState.previewMode = 'original';
+      renderPreviewByMode();
+    });
+    elements.viewDinoBtn.addEventListener('click', () => {
+      appState.previewMode = 'dino';
+      renderPreviewByMode();
+    });
+    elements.viewQwenBtn.addEventListener('click', () => {
+      appState.previewMode = 'qwen';
+      renderPreviewByMode();
+    });
+    elements.previewResolutionSelect.addEventListener('change', (event) => {
+      const selected = String(event.target.value || 'balanced');
+      appState.previewResolution = PREVIEW_RESOLUTION_PRESETS[selected] ? selected : 'balanced';
+      saveUiState();
+      renderPreviewByMode();
+    });
+    elements.saliencyParamSelect.addEventListener('change', (event) => {
+      appState.selectedSaliencyParam = event.target.value;
+      renderPreviewByMode();
+    });
+
+    // ── Hover Preview Card ──────────────────────────────────────────────────
+    (function setupHoverPreview() {
+      const card = document.getElementById('hoverPreviewCard');
+      const img = document.getElementById('hoverPreviewImg');
+      const nameEl = document.getElementById('hoverPreviewName');
+      const distEl = document.getElementById('hoverPreviewDist');
+      const btnOriginal = document.getElementById('hoverBtnOriginal');
+      const btnDino = document.getElementById('hoverBtnDino');
+      const btnQwen = document.getElementById('hoverBtnQwen');
+      const saliencySelect = document.getElementById('hoverSaliencyParamSelect');
+      if (!card || !img) return;
+
+      let hoverMode = 'original';
+      let hoverSaliencyParam = '';
+      let hoverCell = null;
+      let hideTimer = null;
+
+      function positionCard(mouseX, mouseY) {
+        const pad = 18;
+        const cardW = card.offsetWidth || 420;
+        const cardH = card.offsetHeight || 480;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        let x = mouseX + pad;
+        let y = mouseY - cardH / 2;
+        if (x + cardW > vw - pad) x = mouseX - cardW - pad;
+        if (y < pad) y = pad;
+        if (y + cardH > vh - pad) y = vh - cardH - pad;
+        card.style.left = x + 'px';
+        card.style.top = y + 'px';
+      }
+
+      function getModeUrl(cell) {
+        if (!cell) return null;
+        if (hoverMode === 'original') return cell._imageUrl || null;
+        const maps = (cell._analysisMaps && cell._analysisMaps[hoverMode]) || {};
+        const param = hoverSaliencyParam || Object.keys(maps)[0] || '';
+        return maps[param] || null;
+      }
+
+      function updateHoverImage() {
+        if (!hoverCell) return;
+        const url = getModeUrl(hoverCell);
+        if (url) {
+          img.src = optimizedImageUrl(url, { w: 640, fmt: 'webp', q: 80 });
+        } else {
+          img.src = '';
+        }
+        [btnOriginal, btnDino, btnQwen].forEach(b => b.classList.toggle('active', b.dataset.mode === hoverMode));
+        const needSaliency = hoverMode !== 'original';
+        saliencySelect.style.display = needSaliency ? '' : 'none';
+      }
+
+      function populateSaliencySelect(cell) {
+        saliencySelect.innerHTML = '';
+        const maps = (cell && cell._analysisMaps && cell._analysisMaps[hoverMode]) || {};
+        const params = Object.keys(maps);
+        if (!params.length) return;
+        params.forEach(p => {
+          const opt = document.createElement('option');
+          opt.value = p;
+          opt.textContent = p;
+          saliencySelect.appendChild(opt);
+        });
+        if (!hoverSaliencyParam || !maps[hoverSaliencyParam]) {
+          hoverSaliencyParam = params[0];
+        }
+        saliencySelect.value = hoverSaliencyParam;
+      }
+
+      function showCard(cell, recordName, distText, mouseX, mouseY) {
+        clearTimeout(hideTimer);
+        hoverCell = cell;
+        nameEl.textContent = recordName || '';
+        distEl.textContent = distText ? 'Distance: ' + distText : '';
+        populateSaliencySelect(cell);
+        updateHoverImage();
+        positionCard(mouseX, mouseY);
+        card.classList.add('visible');
+        card.setAttribute('aria-hidden', 'false');
+      }
+
+      function hideCard() {
+        hideTimer = setTimeout(() => {
+          card.classList.remove('visible');
+          card.setAttribute('aria-hidden', 'true');
+          hoverCell = null;
+        }, 120);
+      }
+
+      // Mode button listeners
+      [btnOriginal, btnDino, btnQwen].forEach(btn => {
+        btn.addEventListener('click', () => {
+          hoverMode = btn.dataset.mode;
+          populateSaliencySelect(hoverCell);
+          updateHoverImage();
+        });
+      });
+
+      saliencySelect.addEventListener('change', () => {
+        hoverSaliencyParam = saliencySelect.value;
+        updateHoverImage();
+      });
+
+      // Keep card visible when mouse enters it
+      card.addEventListener('mouseenter', () => clearTimeout(hideTimer));
+      card.addEventListener('mouseleave', hideCard);
+
+      // Hover toggle button
+      let hoverEnabled = true;
+      const toggleBtn = document.getElementById('toggleHoverPreviewBtn');
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', () => {
+          hoverEnabled = !hoverEnabled;
+          toggleBtn.textContent = hoverEnabled ? '👁 Hover: ON' : '🚫 Hover: OFF';
+          toggleBtn.style.opacity = hoverEnabled ? '' : '0.55';
+          if (!hoverEnabled) hideCard();
+        });
+      }
+
+      // Override showCard to respect the toggle
+      const _originalShowCard = showCard;
+      window._hoverPreview = {
+        showCard: (cell, recordName, distText, mouseX, mouseY) => {
+          if (!hoverEnabled) return;
+          _originalShowCard(cell, recordName, distText, mouseX, mouseY);
+        },
+        hideCard,
+      };
+    })();
+
+    elements.pairwiseModelSelect.addEventListener('change', (event) => {
+      appState.selectedInteractionModel = event.target.value;
+      appState.bivarReferenceRecordId = null;
+      refreshPairwiseInteractionOptions();
+      syncPairwiseSelectionFromBivar();
+      loadBivariateGrid();
+    });
+    elements.pairwiseLayerSelect.addEventListener('change', (event) => {
+      appState.selectedInteractionLayer = event.target.value;
+      appState.bivarReferenceRecordId = null;
+      refreshPairwiseInteractionOptions();
+      syncPairwiseSelectionFromBivar();
+      loadBivariateGrid();
+    });
+    elements.pairwisePairSelect.addEventListener('change', (event) => {
+      appState.selectedPairKey = event.target.value;
+      appState.bivarReferenceRecordId = null;
+      const selectedRow = getSelectedPairRow();
+      if (selectedRow && Array.isArray(selectedRow.payload.parameters) && selectedRow.payload.parameters.length >= 2) {
+        appState.bivarXParam = selectedRow.payload.parameters[0];
+        appState.bivarYParam = selectedRow.payload.parameters[1];
+        refreshBivarParamOptions();
+      }
+      loadBivariateGrid();
+    });
+    elements.bivarXSelect.addEventListener('change', (event) => {
+      appState.bivarXParam = event.target.value;
+      appState.bivarReferenceRecordId = null;
+      refreshBivarParamOptions();
+      loadBivariateGrid();
+    });
+    elements.bivarYSelect.addEventListener('change', (event) => {
+      appState.bivarYParam = event.target.value;
+      appState.bivarReferenceRecordId = null;
+      refreshBivarParamOptions();
+      loadBivariateGrid();
+    });
+
+    window.addEventListener('resize', () => {
+      if (appState.previewTimer) {
+        clearTimeout(appState.previewTimer);
+      }
+      appState.previewTimer = setTimeout(() => {
+        renderPreviewByMode();
+      }, 180);
+    });
+
+    (async () => {
+      try {
+        appState.previewResolution = loadPreviewResolution();
+        setupPreviewResolutionSelect();
+        await loadSpecs();
+        setOverlayVisible(loadOverlayVisible());
+        appState.collapsedSections = loadCollapsedSections();
+        setSectionCollapsed('cache', appState.collapsedSections.cache);
+        await loadAnalysis();
+        await loadCache();
+        await loadPreview(false);
+        await loadBivariateGrid();
+      } catch (error) {
+        clearPreview('Initialization failed. Reload the page after clearing local site data.');
+        setStatus({
+          mode: 'error',
+          message: `Initialization failed: ${error.message || error}`,
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
