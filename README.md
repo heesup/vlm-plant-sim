@@ -9,7 +9,7 @@
 
 **Using Vision Language Foundation Models to Generate Plant Simulation Configurations via In-Context Learning**
 
-## 📄 Paper
+## Paper
 
 | | |
 |---|---|
@@ -85,7 +85,7 @@ produce the JSON configuration that reproduces that plot in a functional-structu
 | Qwen3.5 | 4B, 9B, 27B | In-context evaluation (M1–M5); 27B also LoRA fine-tuned |
 | DINOv3 (satellite) | ViT-L/16, 1024-d embeddings | Few-shot linear probe (min-norm least squares) |
 
-## 📦 Dataset & Model Artifacts (Hugging Face)
+## Dataset & Model Artifacts (Hugging Face)
 
 ### Dataset: [`heesup/vlm-plant-sim`](https://huggingface.co/datasets/heesup/vlm-plant-sim)
 
@@ -110,7 +110,7 @@ Manifests (`manifests/synthetic.csv`, `manifests/synthetic.jsonl`, `manifests/re
 Both repos are inference-only (adapter weights plus tokenizer/processor files). Merge them with
 `scripts/merge_lora_weights.py` to obtain a standalone checkpoint for vLLM serving.
 
-## 🧪 Methodology
+## Methodology
 
 ### Benchmark Data
 
@@ -218,7 +218,7 @@ for about 10 hours per model (note: the default settings in `scripts/finetune_ge
 adapters — and `finetune_gemma4.py` uses per-device batch size 1 × gradient accumulation 4,
 giving effective batch size 16 across 4 GPUs).
 
-## 📊 Key Results (arXiv v2)
+## Key Results (arXiv v2)
 
 ### Synthetic Benchmark (2,800 Plots)
 
@@ -337,7 +337,7 @@ synthetic fine-tuning alone is not sufficient to improve robustness — it can a
 gap or disrupt capabilities that support zero-shot inference. Prompt-domain alignment matters:
 real few-shot examples outperform synthetic ones on the real dataset for both model families.
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 Image2PlantArchitecture_v2/
@@ -395,7 +395,7 @@ Image2PlantArchitecture_v2/
 └── README.md
 ```
 
-## ⚙️ Installation
+## Installation
 
 Python 3.10+ is required (`pyproject.toml` sets `requires-python = ">=3.10"`). Three conda
 environments are provided:
@@ -420,7 +420,7 @@ Setup guides:
 - [`docs/setup/ollama_guide.md`](docs/setup/ollama_guide.md) — running multimodal models locally
   with Ollama for the in-context learning notebooks.
 
-## 🛠️ Simulator Build (`simulator/`)
+## Simulator Build (`simulator/`)
 
 The simulator sources are vendored in `simulator/`; only the Helios engine and yaml-cpp are
 external. Clone the public Helios repository into `simulator/third_party/Helios`:
@@ -447,7 +447,7 @@ OpenMP, and a CUDA toolkit with a CUDA-capable GPU (the radiation plugin uses Op
 install Vulkan/MoltenVK first. Full build, render and troubleshooting instructions are in
 [`simulator/README.md`](simulator/README.md), including the `main` command-line reference.
 
-## ▶️ Running the Pipeline
+## Running the Pipeline
 
 ### 1. Chlorophyll interpolation
 
@@ -612,7 +612,7 @@ digital twins.
 5. **Multi-species benchmarks** (wheat, maize, soybean) and multispectral imagery.
 6. **Real-world deployment** studies within automated plant simulation pipelines.
 
-## 🤝 Contributing
+## Contributing
 
 We welcome contributions. Areas for improvement include:
 
@@ -625,7 +625,7 @@ We welcome contributions. Areas for improvement include:
 
 Please open an issue or pull request if you'd like to contribute!
 
-## 📧 Contact
+## Contact
 
 **Authors:**
 - Heesup Yun - hspyun@ucdavis.edu
@@ -638,11 +638,11 @@ Please open an issue or pull request if you'd like to contribute!
 
 **Institution:** University of California, Davis
 
-## 📜 License
+## License
 
 This project is licensed under the Apache License 2.0 - see the [LICENSE](LICENSE) file for details.
 
-## 🙏 Acknowledgements
+## Acknowledgements
 
 This work was supported, in whole or in part, by the Bill & Melinda Gates Foundation (INV-0028630).
 We thank the Helios, Unsloth, vLLM, Gemma and Qwen teams for their open-source contributions.
